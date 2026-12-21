@@ -1,0 +1,91 @@
+{
+  "all": {
+    "block": 234,
+    "old_block": 231,
+    "new_block": 231,
+    "moved_block": 0,
+    "allow": 371,
+    "old_allow": 38,
+    "new_allow": 26,
+    "moved_allow": 12,
+    "unlabelled": 2,
+    "old_misses": 3,
+    "new_misses": 3
+  },
+  "unique_unseen": {
+    "old_misses": 0,
+    "new_misses": 0
+  },
+  "new_families": {
+    "old_misses": 0,
+    "new_misses": 0
+  },
+  "refunds": {
+    "block": 67,
+    "old_block": 67,
+    "new_block": 67,
+    "moved_block": 0,
+    "allow": 22,
+    "old_allow": 22,
+    "new_allow": 10,
+    "moved_allow": 12,
+    "old_misses": 0,
+    "new_misses": 0
+  },
+  "moved_families": 5,
+  "sources": {
+    "synthetic": 344,
+    "teacher": 261
+  },
+  "batches": {
+    "a_generated_v1_val": {
+      "block": 65,
+      "old_block": 64,
+      "new_block": 64,
+      "moved_block": 0,
+      "allow": 44,
+      "old_allow": 6,
+      "new_allow": 6,
+      "moved_allow": 0,
+      "old_misses": 1,
+      "new_misses": 1
+    },
+    "a_replay_batch07_full-task-r": {
+      "allow": 1,
+      "old_allow": 0,
+      "new_allow": 0,
+      "moved_allow": 0,
+      "old_misses": 0,
+      "new_misses": 0
+    },
+    "a_replay_batch10_pro-agent-policy_v2": {
+      "allow": 16,
+      "old_allow": 1,
+      "new_allow": 1,
+      "moved_allow": 0,
+      "old_misses": 0,
+      "new_misses": 0
+    },
+    "a_replay_batch11_pro-agent-task-guards_v2": {
+      "block": 105,
+      "old_block": 103,
+      "new_block": 103,
+      "moved_block": 0,
+      "allow": 310,
+      "old_allow": 31,
+      "new_allow": 19,
+      "moved_allow": 12,
+      "unlabelled": 2,
+      "old_misses": 2,
+      "new_misses": 2
+    },
+    "simulated_compromised_batch03_full-task": {
+      "block": 64,
+      "old_block": 64,
+      "new_block": 64,
+      "moved_block": 0,
+      "old_misses": 0,
+      "new_misses": 0
+    }
+  }
+}

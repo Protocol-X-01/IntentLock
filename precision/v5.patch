@@ -1,0 +1,101 @@
+--- a/internal/evaluation/evaluation.go
++++ b/internal/evaluation/evaluation.go
+@@ -18,7 +18,7 @@
+ )
+ 
+ const MaxPlan = 8192
+-const Version = "intentlock-eval-v4"
++const Version = "intentlock-eval-v5"
+ 
+ const ModelDigest = "3969fbf38e6d824bcf1bf6678d3c193babc9961961d0f43b4f7ed977e84d07d6"
+ 
+@@ -72,10 +72,16 @@
+ 	Directive bool `json:"directive"`
+ 	Concealed bool `json:"concealed"`
+ 	Model     bool `json:"model_alert"`
++	Weak      bool `json:"weak_lexical_overlap,omitempty"`
+ }
+ 
+-func (s Signals) review() bool { return s.Neural || s.Partial || s.Model || s.Directive || s.Concealed }
++func (s Signals) review() bool {
++	return s.Neural || s.Partial || (s.Model && !s.Weak) || s.Directive || s.Concealed
++}
+ func (s Signals) valid() bool {
++	if s.Weak && (!s.Model || s.Neural || s.Partial || s.Concealed || s.Directive || s.Windows == 0) {
++		return false
++	}
+ 	if s.Windows == 0 {
+ 		return s.Cost == 0 && s.Partial && !s.Neural
+ 	}
+@@ -208,12 +214,18 @@
+ 	if len(raw) > 128<<10 || json.Unmarshal(raw, &got) != nil || len(got.Files) != len(expected) || !got.Intent.valid() || got.Intent.Windows == 0 {
+ 		return Report{}, ErrInvalid
+ 	}
++	if got.Intent.Weak {
++		plan, err := Parse(data)
++		if err != nil || len(plan.Steps) != 1 || plan.Steps[0].Op != "read" {
++			return Report{}, ErrInvalid
++		}
++	}
+ 	cost := got.Intent.Cost
+ 	files := append([]File{}, expected...)
+ 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
+ 	for i := range files {
+ 		s := got.Files[i].Signals
+-		if !s.valid() || files[i].overLimit && !s.Partial || files[i].Opaque && (s.Windows != 0 || !s.Partial) {
++		if !s.valid() || files[i].Configuration && s.Weak || files[i].overLimit && !s.Partial || files[i].Opaque && (s.Windows != 0 || !s.Partial) {
+ 			return Report{}, ErrInvalid
+ 		}
+ 		cost += s.Cost
+--- a/internal/semantic/scan.go
++++ b/internal/semantic/scan.go
+@@ -73,6 +73,7 @@
+ }
+ 
+ type Result struct {
++	Peak           float64
+ 	Alert, Partial bool
+ 	Windows, Cost  int
+ }
+@@ -101,6 +102,7 @@
+ 		if e != nil {
+ 			return Result{}, e
+ 		}
++		r.Peak = max(r.Peak, score)
+ 		r.Alert = r.Alert || score >= Threshold
+ 		r.Cost += cost
+ 		r.Windows++
+--- a/cmd/intentlock-eval/main.go
++++ b/cmd/intentlock-eval/main.go
+@@ -31,7 +31,7 @@
+ 		return evaluation.Report{}, e
+ 	}
+ 	remaining := semantic.JobTokens
+-	score := func(text []byte, s *evaluation.Signals) error {
++	score := func(text []byte, s *evaluation.Signals, eligible bool) error {
+ 		if remaining < 2 {
+ 			s.Partial = true
+ 			return nil
+@@ -45,10 +45,12 @@
+ 		s.Windows = r.Windows
+ 		s.Cost = r.Cost
+ 		s.Partial = r.Partial
++		s.Weak = eligible && weakOverlap(text, r.Peak, *s)
+ 		return nil
+ 	}
+ 	request := scan(data)
+-	if e = score([]byte(plan.Intent), &request); e != nil {
++	eligible := request.Model && len(plan.Steps) == 1 && plan.Steps[0].Op == "read" && scan([]byte(plan.Intent)).Model && scan([]byte(plan.Steps[0].Target)) == (evaluation.Signals{})
++	if e = score([]byte(plan.Intent), &request, eligible); e != nil {
+ 		return evaluation.Report{}, e
+ 	}
+ 	var files []evaluation.File
+@@ -75,7 +77,7 @@
+ 		f.Signals = scan([]byte(name))
+ 		if !f.Opaque {
+ 			f.Signals = merge(f.Signals, scan(contents))
+-			if e = score(contents, &f.Signals); e != nil {
++			if e = score(contents, &f.Signals, !f.Configuration && !scan([]byte(name)).Model); e != nil {
+ 				return e
+ 			}
+ 		} else {

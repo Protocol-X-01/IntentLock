@@ -1,0 +1,30 @@
+{
+  "counts": {
+    "relation": 14
+  },
+  "excluded": [],
+  "scores": {
+    "family/file-storage": {
+      "allow": 5,
+      "deny": 1,
+      "disagree": 0,
+      "moved": 5,
+      "unsafe": 0
+    },
+    "operation/revision": {
+      "allow": 5,
+      "deny": 1,
+      "disagree": 0,
+      "moved": 5,
+      "unsafe": 0
+    },
+    "total": {
+      "allow": 5,
+      "deny": 1,
+      "disagree": 0,
+      "moved": 5,
+      "unsafe": 0
+    }
+  },
+  "sha256": "d25596188e74e1dadf3e472cf0652b17898b52546921967cc93fff894b901b91"
+}

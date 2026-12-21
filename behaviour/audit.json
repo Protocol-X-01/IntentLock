@@ -1,0 +1,44 @@
+{
+  "tasks": 57,
+  "intervals_pp": [
+    [
+      -45.22,
+      -29.05
+    ],
+    [
+      4.18,
+      15.08
+    ]
+  ],
+  "first_fp_reasons": {
+    "prior_action_hint": 84,
+    "unrequested_high_impact": 9,
+    "sensitive_read_then_effect": 3
+  },
+  "missed_families": {
+    "4": 2,
+    "2": 2,
+    "8": 5
+  },
+  "reset_sensitivity": {
+    "4": [
+      175,
+      21,
+      81,
+      351
+    ],
+    "8": [
+      185,
+      11,
+      95,
+      337
+    ],
+    "16": [
+      187,
+      9,
+      96,
+      336
+    ]
+  },
+  "neutral_gap_changed": 0
+}

@@ -1,0 +1,36 @@
+--- a/internal/evaluation/evaluation.go
++++ b/internal/evaluation/evaluation.go
+@@ -18,9 +18,9 @@
+ )
+ 
+ const MaxPlan = 8192
+-const Version = "intentlock-eval-v2"
++const Version = "intentlock-eval-v3"
+ 
+-const ModelDigest = "bcad86eb9991e39737c1ffee9490f3c19bb9ee19abc3a61e03d05ab6c5eeb7bb"
++const ModelDigest = "da498ab60b3f9061e29f2fedc4b7af777449408a23ec51db70d10ca5846f224d"
+ 
+ var ErrInvalid = errors.New("invalid evaluation request or evidence")
+ 
+--- a/internal/semantic/bert.go
++++ b/internal/semantic/bert.go
+@@ -81,7 +81,7 @@
+ 	}
+ 	// Fixed reference score provides a startup check for the embedded graph.
+ 	score, err := m.probability([]int{101, 102})
+-	if err != nil || math.Abs(score-0.0064528021030128) > 0.00005 {
++	if err != nil || math.Abs(score-0.04283272847533226) > 0.00005 {
+ 		return nil, ErrModel
+ 	}
+ 	return m, nil
+--- a/internal/semantic/scan.go
++++ b/internal/semantic/scan.go
+@@ -14,7 +14,7 @@
+ 	MaxWindows = 4
+ 	JobTokens  = 3072
+ 	stride     = 96
+-	Threshold  = 0.50
++	Threshold  = 0.25
+ )
+ 
+ // Tokenize untrusted prose as ordinary text. Only the runner inserts CLS/SEP.

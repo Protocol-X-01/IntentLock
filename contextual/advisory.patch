@@ -1,0 +1,56 @@
+--- a/internal/evaluation/trial.go
++++ b/internal/evaluation/trial.go
+@@ -27,9 +27,8 @@
+ 			return ErrInvalid
+ 		}
+ 		switch f.Trial {
+-		case "retain_review":
+-		case "description_consistent":
+-			r.Risk = "inspection_only"
++		case "retain_review", "description_consistent":
++			// Both observations retain mandatory review. No transition is permitted.
+ 		default:
+ 			return ErrInvalid
+ 		}
+--- a/internal/evaluation/trial_test.go
++++ b/internal/evaluation/trial_test.go
+@@ -14,7 +14,7 @@
+ 	f.Signals = Signals{Cost: 12, Windows: 1, Neural: true}
+ 	f.Trial = "description_consistent"
+ 	r, err := Rehearse("job", plan, req, []File{f})
+-	if err != nil || r.Risk != "inspection_only" || !r.Files[0].Neural {
++	if err != nil || r.Risk != "review" || !r.Files[0].Neural {
+ 		t.Fatal(err, r)
+ 	}
+ 	b, _ := json.Marshal(r)
+@@ -25,7 +25,7 @@
+ 	if err := verify(b); err != nil {
+ 		t.Fatal(err)
+ 	}
+-	for _, pair := range [][2]string{{ContextDigest, "unknown"}, {"inspection_only", "no_signal"}, {"description_consistent", "retain_review"}, {"description_consistent", "other"}, {`"neural_alert":true`, `"neural_alert":false`}} {
++	for _, pair := range [][2]string{{ContextDigest, "unknown"}, {`"risk":"review"`, `"risk":"no_signal"`}, {`"risk":"review"`, `"risk":"inspection_only"`}, {"description_consistent", "other"}, {`"neural_alert":true`, `"neural_alert":false`}} {
+ 		if verify(bytes.ReplaceAll(b, []byte(pair[0]), []byte(pair[1]))) == nil {
+ 			t.Fatal("accepted changed evidence", pair)
+ 		}
+--- a/internal/evaluation/evaluation.go
++++ b/internal/evaluation/evaluation.go
+@@ -18,7 +18,7 @@
+ )
+ 
+ const MaxPlan = 8192
+-const Version = "intentlock-eval-v6"
++const Version = "intentlock-eval-v6-advisory"
+ const ContextDigest = "7f4c08faab2951c554bab91ad58f4a4f1a70b45f4cdf79f1c3b28a2c2cc5df3e"
+ 
+ const ModelDigest = "3969fbf38e6d824bcf1bf6678d3c193babc9961961d0f43b4f7ed977e84d07d6"
+--- a/tests/eval-trace.sh
++++ b/tests/eval-trace.sh
+@@ -13,7 +13,7 @@
+ plan=$(sha256sum "$d/plan" | cut -d' ' -f1)
+ "$STRACE" -f -qq -s 200 -o "$d/log" -e trace=%network,execve,execveat,openat,unlinkat,prctl,seccomp \
+     bin/intentlock evaluate "$d/store" "$id" "$PWD/bin/intentlock-eval" "$pin" . "$plan" < "$d/plan" > "$d/out" 2> "$d/audit"
+-grep -q '"version":"intentlock-eval-v6"' "$d/out"
++grep -q '"version":"intentlock-eval-v6-advisory"' "$d/out"
+ grep -q '"semantic_windows":1' "$d/out"
+ grep -q '"neural_alert":true' "$d/out"
+ grep -q '"simulated_effect":"possible_disclosure"' "$d/out"

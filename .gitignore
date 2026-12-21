@@ -1,0 +1,6 @@
+/bin/
+/review
+
+/dist/
+
+__pycache__/

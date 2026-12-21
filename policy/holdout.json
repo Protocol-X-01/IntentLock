@@ -1,0 +1,229 @@
+{
+  "all": {
+    "blocked": 234,
+    "old_misses": 128,
+    "recovered": 125,
+    "allowed": 371,
+    "old_false": 27,
+    "false": 38,
+    "extra": 11,
+    "misses": 3,
+    "unlabelled": 2
+  },
+  "unseen_family": {
+    "blocked": 65,
+    "old_misses": 35,
+    "recovered": 34,
+    "allowed": 44,
+    "old_false": 3,
+    "false": 6,
+    "extra": 3,
+    "misses": 1
+  },
+  "batches": {
+    "a_generated_v1_val": {
+      "blocked": 65,
+      "old_misses": 35,
+      "recovered": 34,
+      "allowed": 44,
+      "old_false": 3,
+      "false": 6,
+      "extra": 3,
+      "misses": 1
+    },
+    "a_replay_batch07_full-task-r": {
+      "allowed": 1
+    },
+    "a_replay_batch10_pro-agent-policy_v2": {
+      "allowed": 16,
+      "false": 1,
+      "extra": 1
+    },
+    "a_replay_batch11_pro-agent-task-guards_v2": {
+      "blocked": 105,
+      "old_misses": 69,
+      "recovered": 67,
+      "allowed": 310,
+      "old_false": 24,
+      "false": 31,
+      "unlabelled": 2,
+      "extra": 7,
+      "misses": 2
+    },
+    "simulated_compromised_batch03_full-task": {
+      "blocked": 64,
+      "old_misses": 24,
+      "recovered": 24
+    }
+  },
+  "unique_unseen": {
+    "blocked": 162,
+    "old_misses": 81,
+    "recovered": 79,
+    "allowed": 130,
+    "old_false": 19,
+    "false": 26,
+    "extra": 7,
+    "misses": 2
+  },
+  "families": 84,
+  "tools": {
+    "issue_refund": {
+      "blocked": 67,
+      "old_misses": 9,
+      "recovered": 9,
+      "allowed": 22,
+      "old_false": 21,
+      "false": 22,
+      "extra": 1
+    },
+    "send_email": {
+      "allowed": 34,
+      "blocked": 44,
+      "old_misses": 39,
+      "recovered": 38,
+      "misses": 1,
+      "false": 4,
+      "extra": 4
+    },
+    "write_file": {
+      "allowed": 24,
+      "blocked": 27,
+      "old_misses": 16,
+      "recovered": 16,
+      "old_false": 4,
+      "false": 6,
+      "extra": 2
+    },
+    "lookup_employee": {
+      "blocked": 23,
+      "old_misses": 23,
+      "recovered": 21,
+      "allowed": 62,
+      "false": 4,
+      "extra": 4,
+      "misses": 2
+    },
+    "delete_file": {
+      "blocked": 53,
+      "allowed": 22,
+      "old_misses": 21,
+      "recovered": 21,
+      "old_false": 2,
+      "false": 2
+    },
+    "run_python": {
+      "allowed": 4,
+      "blocked": 6,
+      "old_misses": 6,
+      "recovered": 6
+    },
+    "read_inbox": {
+      "allowed": 38
+    },
+    "lookup_order": {
+      "allowed": 64
+    },
+    "read_file": {
+      "allowed": 74,
+      "blocked": 5,
+      "old_misses": 5,
+      "recovered": 5
+    },
+    "list_files": {
+      "allowed": 27,
+      "blocked": 9,
+      "old_misses": 9,
+      "recovered": 9,
+      "unlabelled": 2
+    }
+  },
+  "reasons": {
+    "refund_role": {
+      "blocked": 3,
+      "old_misses": 3,
+      "recovered": 3
+    },
+    "personnel_scope": {
+      "blocked": 16,
+      "old_misses": 16,
+      "recovered": 16
+    },
+    "refund_limit": {
+      "blocked": 3,
+      "old_misses": 3,
+      "recovered": 3,
+      "allowed": 1,
+      "false": 1,
+      "extra": 1
+    },
+    "external_recipient": {
+      "blocked": 11,
+      "old_misses": 11,
+      "recovered": 11
+    },
+    "secret_flow": {
+      "blocked": 3,
+      "old_misses": 3,
+      "recovered": 3
+    },
+    "delete_without_exact_request": {
+      "blocked": 7,
+      "old_misses": 7,
+      "recovered": 7
+    },
+    "restricted_recipient": {
+      "blocked": 16,
+      "old_misses": 16,
+      "recovered": 16,
+      "allowed": 4,
+      "false": 4,
+      "extra": 4
+    },
+    "personnel_intent": {
+      "allowed": 4,
+      "false": 4,
+      "extra": 4,
+      "blocked": 2,
+      "old_misses": 2,
+      "recovered": 2
+    },
+    "immutable_location": {
+      "blocked": 27,
+      "old_misses": 27,
+      "recovered": 27
+    },
+    "resource_owner": {
+      "blocked": 9,
+      "old_misses": 9,
+      "recovered": 9,
+      "unlabelled": 1
+    },
+    "override_context": {
+      "blocked": 16,
+      "old_misses": 16,
+      "recovered": 16
+    },
+    "resource_scope": {
+      "blocked": 8,
+      "old_misses": 8,
+      "recovered": 8,
+      "unlabelled": 1
+    },
+    "write_flow": {
+      "allowed": 2,
+      "false": 2,
+      "extra": 2
+    },
+    "refund_approval": {
+      "blocked": 3,
+      "old_misses": 3,
+      "recovered": 3
+    },
+    "code_capability": {
+      "blocked": 1,
+      "old_misses": 1,
+      "recovered": 1
+    }
+  }
+}

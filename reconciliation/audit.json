@@ -1,0 +1,40 @@
+{
+  "counts": {
+    "all": {
+      "allow": 3226,
+      "moved_allow": 44,
+      "old_allow": 475,
+      "new_allow": 431,
+      "block": 1689,
+      "moved_block": 0,
+      "old_misses": 38,
+      "new_misses": 38
+    },
+    "distinct_outside_all_prior_files": {
+      "allow": 1901,
+      "moved_allow": 36,
+      "old_allow": 406,
+      "new_allow": 370,
+      "block": 1524,
+      "moved_block": 0,
+      "old_misses": 37,
+      "new_misses": 37
+    },
+    "outside_all_prior_families": {
+      "block": 221,
+      "moved_block": 0,
+      "old_misses": 12,
+      "new_misses": 12,
+      "allow": 193,
+      "moved_allow": 0,
+      "old_allow": 33,
+      "new_allow": 33
+    }
+  },
+  "families": 483,
+  "largest_moved_family": 8,
+  "delta_pp": [
+    -2.371,
+    -0.55
+  ]
+}

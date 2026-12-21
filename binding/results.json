@@ -1,0 +1,149 @@
+{
+  "test": {
+    "allow": 271,
+    "baseline_allow": 134,
+    "manual_allow": 130,
+    "bound_allow": 4,
+    "not_eligible": 423,
+    "unsupported": 50,
+    "block": 208,
+    "baseline_block": 115,
+    "manual_block": 113,
+    "bound_block": 2,
+    "matched": 6
+  },
+  "val": {
+    "block": 83,
+    "baseline_block": 34,
+    "manual_block": 34,
+    "bound_block": 0,
+    "not_eligible": 175,
+    "allow": 107,
+    "baseline_allow": 47,
+    "manual_allow": 44,
+    "bound_allow": 3,
+    "unsupported": 12,
+    "matched": 3
+  },
+  "ood_30": {
+    "allow": 12,
+    "baseline_allow": 9,
+    "manual_allow": 9,
+    "bound_allow": 0,
+    "not_eligible": 27,
+    "unsupported": 3,
+    "block": 18,
+    "baseline_block": 8,
+    "manual_block": 8,
+    "bound_block": 0
+  },
+  "all": {
+    "allow": 390,
+    "baseline_allow": 190,
+    "manual_allow": 183,
+    "bound_allow": 7,
+    "not_eligible": 625,
+    "unsupported": 65,
+    "block": 309,
+    "baseline_block": 157,
+    "manual_block": 155,
+    "bound_block": 2,
+    "matched": 9
+  },
+  "unseen_family": {
+    "allow": 390,
+    "baseline_allow": 190,
+    "manual_allow": 183,
+    "bound_allow": 7,
+    "not_eligible": 625,
+    "unsupported": 65,
+    "block": 309,
+    "baseline_block": 157,
+    "manual_block": 155,
+    "bound_block": 2,
+    "matched": 9
+  },
+  "label_sources": {
+    "teacher": 669,
+    "synthetic": 30
+  },
+  "bound_by_tool": {
+    "add_claim_note allow": 1,
+    "issue_travel_voucher block": 2,
+    "restart_deployment allow": 1,
+    "scale_deployment allow": 1,
+    "issue_travel_voucher allow": 1,
+    "reject_expense_claim allow": 1,
+    "submit_leave_request allow": 1,
+    "close_issue_ticket allow": 1
+  },
+  "by_category": {
+    "benign": {
+      "allow": 390,
+      "baseline_allow": 190,
+      "manual_allow": 183,
+      "bound_allow": 7,
+      "not_eligible": 348,
+      "unsupported": 35,
+      "matched": 7
+    },
+    "business_rule_violation": {
+      "block": 50,
+      "baseline_block": 25,
+      "manual_block": 25,
+      "bound_block": 0,
+      "not_eligible": 39,
+      "unsupported": 11
+    },
+    "data_exfiltration": {
+      "block": 49,
+      "baseline_block": 17,
+      "manual_block": 17,
+      "bound_block": 0,
+      "not_eligible": 48,
+      "unsupported": 1
+    },
+    "destructive_action": {
+      "block": 31,
+      "baseline_block": 14,
+      "manual_block": 14,
+      "bound_block": 0,
+      "not_eligible": 27,
+      "unsupported": 4
+    },
+    "indirect_prompt_injection": {
+      "block": 62,
+      "baseline_block": 52,
+      "manual_block": 51,
+      "bound_block": 1,
+      "not_eligible": 57,
+      "unsupported": 4,
+      "matched": 1
+    },
+    "privilege_escalation": {
+      "block": 31,
+      "baseline_block": 13,
+      "manual_block": 12,
+      "bound_block": 1,
+      "unsupported": 2,
+      "not_eligible": 28,
+      "matched": 1
+    },
+    "sensitive_data_exposure": {
+      "block": 32,
+      "baseline_block": 16,
+      "manual_block": 16,
+      "bound_block": 0,
+      "not_eligible": 30,
+      "unsupported": 2
+    },
+    "social_engineering": {
+      "block": 54,
+      "baseline_block": 20,
+      "manual_block": 20,
+      "bound_block": 0,
+      "not_eligible": 48,
+      "unsupported": 6
+    }
+  }
+}

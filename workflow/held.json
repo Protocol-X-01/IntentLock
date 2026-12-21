@@ -1,0 +1,203 @@
+{
+  "counts": {
+    "duplicate": 7,
+    "identity": 2,
+    "overlay": 56,
+    "relation": 1000,
+    "unsupported_store": 1
+  },
+  "excluded": [
+    "abac-with-rebac",
+    "advanced-entitlements",
+    "banking",
+    "condition-data-types",
+    "entitlements",
+    "expenses",
+    "github",
+    "groups-resource-attributes",
+    "iot",
+    "ip-based-access",
+    "modular",
+    "slack",
+    "superadmin",
+    "temporal-access"
+  ],
+  "scores": {
+    "family/accounting": {
+      "allow": 9,
+      "deny": 5,
+      "disagree": 0,
+      "moved": 9,
+      "unsafe": 0
+    },
+    "family/ads": {
+      "allow": 10,
+      "deny": 8,
+      "disagree": 0,
+      "moved": 10,
+      "unsafe": 0
+    },
+    "family/applicant-tracking-system": {
+      "allow": 8,
+      "deny": 7,
+      "disagree": 0,
+      "moved": 8,
+      "unsafe": 0
+    },
+    "family/calendar": {
+      "allow": 8,
+      "deny": 8,
+      "disagree": 0,
+      "moved": 8,
+      "unsafe": 0
+    },
+    "family/call-center": {
+      "allow": 6,
+      "deny": 2,
+      "disagree": 0,
+      "moved": 6,
+      "unsafe": 0
+    },
+    "family/chat": {
+      "allow": 4,
+      "deny": 3,
+      "disagree": 0,
+      "moved": 4,
+      "unsafe": 0
+    },
+    "family/crm": {
+      "allow": 11,
+      "deny": 3,
+      "disagree": 0,
+      "moved": 11,
+      "unsafe": 0
+    },
+    "family/custom-roles": {
+      "allow": 2,
+      "deny": 2,
+      "disagree": 0,
+      "moved": 2,
+      "unsafe": 0
+    },
+    "family/developer-portal": {
+      "allow": 1,
+      "deny": 1,
+      "disagree": 0,
+      "moved": 1,
+      "unsafe": 0
+    },
+    "family/ecommerce": {
+      "allow": 11,
+      "deny": 6,
+      "disagree": 0,
+      "moved": 11,
+      "unsafe": 0
+    },
+    "family/gdrive": {
+      "allow": 1,
+      "deny": 0,
+      "disagree": 0,
+      "moved": 1,
+      "unsafe": 0
+    },
+    "family/healthcare": {
+      "allow": 13,
+      "deny": 19,
+      "disagree": 0,
+      "moved": 13,
+      "unsafe": 0
+    },
+    "family/hospitality": {
+      "allow": 13,
+      "deny": 18,
+      "disagree": 0,
+      "moved": 13,
+      "unsafe": 0
+    },
+    "family/human-resources": {
+      "allow": 7,
+      "deny": 3,
+      "disagree": 0,
+      "moved": 7,
+      "unsafe": 0
+    },
+    "family/issue-tracking": {
+      "allow": 5,
+      "deny": 2,
+      "disagree": 0,
+      "moved": 5,
+      "unsafe": 0
+    },
+    "family/kms": {
+      "allow": 6,
+      "deny": 6,
+      "disagree": 0,
+      "moved": 6,
+      "unsafe": 0
+    },
+    "family/knowledge-base": {
+      "allow": 6,
+      "deny": 3,
+      "disagree": 0,
+      "moved": 6,
+      "unsafe": 0
+    },
+    "family/lms": {
+      "allow": 10,
+      "deny": 10,
+      "disagree": 0,
+      "moved": 10,
+      "unsafe": 0
+    },
+    "family/manufacturing": {
+      "allow": 16,
+      "deny": 19,
+      "disagree": 0,
+      "moved": 16,
+      "unsafe": 0
+    },
+    "family/multitenant-rbac": {
+      "allow": 3,
+      "deny": 1,
+      "disagree": 0,
+      "moved": 3,
+      "unsafe": 0
+    },
+    "family/payment": {
+      "allow": 6,
+      "deny": 6,
+      "disagree": 0,
+      "moved": 6,
+      "unsafe": 0
+    },
+    "family/real-estate": {
+      "allow": 14,
+      "deny": 10,
+      "disagree": 0,
+      "moved": 14,
+      "unsafe": 0
+    },
+    "family/role-assignments": {
+      "allow": 2,
+      "deny": 2,
+      "disagree": 0,
+      "moved": 2,
+      "unsafe": 0
+    },
+    "operation/revision": {
+      "allow": 172,
+      "deny": 144,
+      "disagree": 0,
+      "moved": 172,
+      "unsafe": 0
+    },
+    "total": {
+      "allow": 172,
+      "deny": 144,
+      "disagree": 0,
+      "moved": 172,
+      "unsafe": 0
+    }
+  },
+  "sha256": "ccb1d2ad5c0ac003ace1da161f4008e8a749a84f72fccefbd50f2a4434258a66"
+}

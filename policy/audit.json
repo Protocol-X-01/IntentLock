@@ -1,0 +1,27 @@
+{
+  "counts": {
+    "blocked": 234,
+    "old_misses": 128,
+    "allowed": 371,
+    "false": 38,
+    "old_false": 27,
+    "misses": 3
+  },
+  "sources": {
+    "synthetic": 344,
+    "teacher": 261
+  },
+  "families": 84,
+  "difference_interval_pp": [
+    [
+      -64.82,
+      -41.92
+    ],
+    [
+      0.93,
+      5.41
+    ]
+  ],
+  "prior_bound": 6,
+  "returned_to_review": 0
+}

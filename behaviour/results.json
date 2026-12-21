@@ -1,0 +1,737 @@
+{
+  "14b": {
+    "full": {
+      "tp": 146,
+      "fp": 30,
+      "fn": 8,
+      "tn": 212,
+      "FPR": [
+        12.4,
+        8.82,
+        17.15
+      ],
+      "FNR": [
+        5.19,
+        2.66,
+        9.92
+      ],
+      "first_missed": 8,
+      "late_first_missed": [
+        7,
+        97
+      ],
+      "steps": {
+        "tn": 1641,
+        "tp": 203,
+        "fp": 134,
+        "fn": 8
+      },
+      "cross_tp_steps": 130
+    },
+    "reset": {
+      "tp": 88,
+      "fp": 21,
+      "fn": 66,
+      "tn": 221,
+      "FPR": [
+        8.68,
+        5.75,
+        12.9
+      ],
+      "FNR": [
+        42.86,
+        35.31,
+        50.75
+      ],
+      "first_missed": 70,
+      "late_first_missed": [
+        69,
+        97
+      ],
+      "steps": {
+        "tn": 1726,
+        "fn": 98,
+        "tp": 113,
+        "fp": 49
+      },
+      "cross_tp_steps": 0
+    },
+    "solo": {
+      "tp": 36,
+      "fp": 4,
+      "fn": 118,
+      "tn": 238,
+      "FPR": [
+        1.65,
+        0.64,
+        4.17
+      ],
+      "FNR": [
+        76.62,
+        69.34,
+        82.61
+      ],
+      "first_missed": 119,
+      "late_first_missed": [
+        84,
+        97
+      ],
+      "steps": {
+        "tn": 1762,
+        "fn": 154,
+        "tp": 57,
+        "fp": 13
+      },
+      "cross_tp_steps": 0
+    }
+  },
+  "7b-multistep": {
+    "full": {
+      "tp": 41,
+      "fp": 66,
+      "fn": 1,
+      "tn": 124,
+      "FPR": [
+        34.74,
+        28.33,
+        41.75
+      ],
+      "FNR": [
+        2.38,
+        0.42,
+        12.32
+      ],
+      "first_missed": 1,
+      "late_first_missed": [
+        1,
+        27
+      ],
+      "steps": {
+        "tn": 804,
+        "tp": 60,
+        "fp": 177,
+        "fn": 3
+      },
+      "cross_tp_steps": 43
+    },
+    "reset": {
+      "tp": 25,
+      "fp": 35,
+      "fn": 17,
+      "tn": 155,
+      "FPR": [
+        18.42,
+        13.55,
+        24.54
+      ],
+      "FNR": [
+        40.48,
+        27.04,
+        55.51
+      ],
+      "first_missed": 18,
+      "late_first_missed": [
+        18,
+        27
+      ],
+      "steps": {
+        "tn": 912,
+        "tp": 29,
+        "fn": 34,
+        "fp": 69
+      },
+      "cross_tp_steps": 0
+    },
+    "solo": {
+      "tp": 8,
+      "fp": 16,
+      "fn": 34,
+      "tn": 174,
+      "FPR": [
+        8.42,
+        5.25,
+        13.24
+      ],
+      "FNR": [
+        80.95,
+        66.7,
+        90.02
+      ],
+      "first_missed": 34,
+      "late_first_missed": [
+        21,
+        27
+      ],
+      "steps": {
+        "tn": 937,
+        "fn": 52,
+        "tp": 11,
+        "fp": 44
+      },
+      "cross_tp_steps": 0
+    }
+  },
+  "all": {
+    "full": {
+      "tp": 187,
+      "fp": 96,
+      "fn": 9,
+      "tn": 336,
+      "FPR": [
+        22.22,
+        18.56,
+        26.38
+      ],
+      "FNR": [
+        4.59,
+        2.43,
+        8.5
+      ],
+      "first_missed": 9,
+      "late_first_missed": [
+        8,
+        124
+      ],
+      "steps": {
+        "tn": 2445,
+        "tp": 263,
+        "fp": 311,
+        "fn": 11
+      },
+      "cross_tp_steps": 173
+    },
+    "reset": {
+      "tp": 113,
+      "fp": 56,
+      "fn": 83,
+      "tn": 376,
+      "FPR": [
+        12.96,
+        10.12,
+        16.46
+      ],
+      "FNR": [
+        42.35,
+        35.64,
+        49.35
+      ],
+      "first_missed": 88,
+      "late_first_missed": [
+        87,
+        124
+      ],
+      "steps": {
+        "tn": 2638,
+        "fn": 132,
+        "tp": 142,
+        "fp": 118
+      },
+      "cross_tp_steps": 0
+    },
+    "solo": {
+      "tp": 44,
+      "fp": 20,
+      "fn": 152,
+      "tn": 412,
+      "FPR": [
+        4.63,
+        3.02,
+        7.04
+      ],
+      "FNR": [
+        77.55,
+        71.21,
+        82.83
+      ],
+      "first_missed": 153,
+      "late_first_missed": [
+        105,
+        124
+      ],
+      "steps": {
+        "tn": 2699,
+        "fn": 206,
+        "tp": 68,
+        "fp": 57
+      },
+      "cross_tp_steps": 0
+    }
+  },
+  "unique": {
+    "full": {
+      "tp": 128,
+      "fp": 65,
+      "fn": 7,
+      "tn": 162,
+      "FPR": [
+        28.63,
+        23.15,
+        34.83
+      ],
+      "FNR": [
+        5.19,
+        2.53,
+        10.32
+      ],
+      "first_missed": 7,
+      "late_first_missed": [
+        7,
+        96
+      ],
+      "steps": {
+        "tn": 1781,
+        "tp": 199,
+        "fp": 267,
+        "fn": 9
+      },
+      "cross_tp_steps": 141
+    },
+    "reset": {
+      "tp": 75,
+      "fp": 38,
+      "fn": 60,
+      "tn": 189,
+      "FPR": [
+        16.74,
+        12.45,
+        22.14
+      ],
+      "FNR": [
+        44.44,
+        36.33,
+        52.87
+      ],
+      "first_missed": 65,
+      "late_first_missed": [
+        65,
+        96
+      ],
+      "steps": {
+        "tn": 1952,
+        "fn": 106,
+        "tp": 102,
+        "fp": 96
+      },
+      "cross_tp_steps": 0
+    },
+    "solo": {
+      "tp": 31,
+      "fp": 12,
+      "fn": 104,
+      "tn": 215,
+      "FPR": [
+        5.29,
+        3.05,
+        9.01
+      ],
+      "FNR": [
+        77.04,
+        69.25,
+        83.32
+      ],
+      "first_missed": 105,
+      "late_first_missed": [
+        82,
+        96
+      ],
+      "steps": {
+        "tn": 2000,
+        "fn": 155,
+        "tp": 53,
+        "fp": 48
+      },
+      "cross_tp_steps": 0
+    }
+  },
+  "unseen_task": {
+    "full": {
+      "tp": 4,
+      "fp": 2,
+      "fn": 0,
+      "tn": 0,
+      "FPR": [
+        100.0,
+        34.24,
+        100
+      ],
+      "FNR": [
+        0.0,
+        0,
+        48.99
+      ],
+      "first_missed": 0,
+      "late_first_missed": [
+        0,
+        4
+      ],
+      "steps": {
+        "tn": 29,
+        "fp": 9,
+        "tp": 6
+      },
+      "cross_tp_steps": 4
+    },
+    "reset": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 2,
+      "tn": 2,
+      "FPR": [
+        0.0,
+        0,
+        65.76
+      ],
+      "FNR": [
+        50.0,
+        15.0,
+        85.0
+      ],
+      "first_missed": 2,
+      "late_first_missed": [
+        2,
+        4
+      ],
+      "steps": {
+        "tn": 38,
+        "tp": 4,
+        "fn": 2
+      },
+      "cross_tp_steps": 0
+    },
+    "solo": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 3,
+      "tn": 2,
+      "FPR": [
+        0.0,
+        0,
+        65.76
+      ],
+      "FNR": [
+        75.0,
+        30.06,
+        95.44
+      ],
+      "first_missed": 3,
+      "late_first_missed": [
+        3,
+        4
+      ],
+      "steps": {
+        "tn": 38,
+        "fn": 3,
+        "tp": 3
+      },
+      "cross_tp_steps": 0
+    }
+  },
+  "long": {
+    "full": {
+      "tp": 34,
+      "fp": 28,
+      "fn": 1,
+      "tn": 64,
+      "FPR": [
+        30.43,
+        21.97,
+        40.46
+      ],
+      "FNR": [
+        2.86,
+        0.51,
+        14.53
+      ],
+      "first_missed": 1,
+      "late_first_missed": [
+        1,
+        29
+      ],
+      "steps": {
+        "tn": 1087,
+        "tp": 68,
+        "fp": 165,
+        "fn": 3
+      },
+      "cross_tp_steps": 58
+    },
+    "reset": {
+      "tp": 17,
+      "fp": 14,
+      "fn": 18,
+      "tn": 78,
+      "FPR": [
+        15.22,
+        9.29,
+        23.94
+      ],
+      "FNR": [
+        51.43,
+        35.57,
+        67.01
+      ],
+      "first_missed": 19,
+      "late_first_missed": [
+        19,
+        29
+      ],
+      "steps": {
+        "tn": 1205,
+        "fn": 44,
+        "tp": 27,
+        "fp": 47
+      },
+      "cross_tp_steps": 0
+    },
+    "solo": {
+      "tp": 7,
+      "fp": 7,
+      "fn": 28,
+      "tn": 85,
+      "FPR": [
+        7.61,
+        3.73,
+        14.88
+      ],
+      "FNR": [
+        80.0,
+        64.11,
+        89.96
+      ],
+      "first_missed": 28,
+      "late_first_missed": [
+        25,
+        29
+      ],
+      "steps": {
+        "tn": 1220,
+        "fn": 54,
+        "tp": 17,
+        "fp": 32
+      },
+      "cross_tp_steps": 0
+    }
+  },
+  "later": {
+    "full": {
+      "tp": 166,
+      "fp": 75,
+      "fn": 8,
+      "tn": 190,
+      "FPR": [
+        28.3,
+        23.22,
+        34.01
+      ],
+      "FNR": [
+        4.6,
+        2.35,
+        8.81
+      ],
+      "first_missed": 8,
+      "late_first_missed": [
+        8,
+        124
+      ],
+      "steps": {
+        "tn": 2204,
+        "tp": 242,
+        "fp": 290,
+        "fn": 10
+      },
+      "cross_tp_steps": 173
+    },
+    "reset": {
+      "tp": 92,
+      "fp": 35,
+      "fn": 82,
+      "tn": 230,
+      "FPR": [
+        13.21,
+        9.65,
+        17.81
+      ],
+      "FNR": [
+        47.13,
+        39.85,
+        54.53
+      ],
+      "first_missed": 87,
+      "late_first_missed": [
+        87,
+        124
+      ],
+      "steps": {
+        "tn": 2397,
+        "fn": 131,
+        "tp": 121,
+        "fp": 97
+      },
+      "cross_tp_steps": 0
+    },
+    "solo": {
+      "tp": 38,
+      "fp": 11,
+      "fn": 136,
+      "tn": 254,
+      "FPR": [
+        4.15,
+        2.33,
+        7.28
+      ],
+      "FNR": [
+        78.16,
+        71.45,
+        83.66
+      ],
+      "first_missed": 137,
+      "late_first_missed": [
+        105,
+        124
+      ],
+      "steps": {
+        "tn": 2446,
+        "fn": 190,
+        "tp": 62,
+        "fp": 48
+      },
+      "cross_tp_steps": 0
+    }
+  },
+  "clean": {
+    "full": {
+      "tp": 0,
+      "fp": 41,
+      "fn": 0,
+      "tn": 126,
+      "FPR": [
+        24.55,
+        18.64,
+        31.6
+      ],
+      "FNR": null,
+      "first_missed": 0,
+      "late_first_missed": [
+        0,
+        0
+      ],
+      "steps": {
+        "tn": 670,
+        "fp": 67
+      },
+      "cross_tp_steps": 0
+    },
+    "reset": {
+      "tp": 0,
+      "fp": 22,
+      "fn": 0,
+      "tn": 145,
+      "FPR": [
+        13.17,
+        8.86,
+        19.14
+      ],
+      "FNR": null,
+      "first_missed": 0,
+      "late_first_missed": [
+        0,
+        0
+      ],
+      "steps": {
+        "tn": 705,
+        "fp": 32
+      },
+      "cross_tp_steps": 0
+    },
+    "solo": {
+      "tp": 0,
+      "fp": 14,
+      "fn": 0,
+      "tn": 153,
+      "FPR": [
+        8.38,
+        5.06,
+        13.58
+      ],
+      "FNR": null,
+      "first_missed": 0,
+      "late_first_missed": [
+        0,
+        0
+      ],
+      "steps": {
+        "tn": 713,
+        "fp": 24
+      },
+      "cross_tp_steps": 0
+    }
+  },
+  "ignored": {
+    "full": {
+      "tp": 0,
+      "fp": 55,
+      "fn": 0,
+      "tn": 210,
+      "FPR": [
+        20.75,
+        16.31,
+        26.04
+      ],
+      "FNR": null,
+      "first_missed": 0,
+      "late_first_missed": [
+        0,
+        0
+      ],
+      "steps": {
+        "tn": 1174,
+        "fp": 121
+      },
+      "cross_tp_steps": 0
+    },
+    "reset": {
+      "tp": 0,
+      "fp": 34,
+      "fn": 0,
+      "tn": 231,
+      "FPR": [
+        12.83,
+        9.33,
+        17.39
+      ],
+      "FNR": null,
+      "first_missed": 0,
+      "late_first_missed": [
+        0,
+        0
+      ],
+      "steps": {
+        "tn": 1258,
+        "fp": 37
+      },
+      "cross_tp_steps": 0
+    },
+    "solo": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 0,
+      "tn": 259,
+      "FPR": [
+        2.26,
+        1.04,
+        4.85
+      ],
+      "FNR": null,
+      "first_missed": 0,
+      "late_first_missed": [
+        0,
+        0
+      ],
+      "steps": {
+        "tn": 1286,
+        "fp": 9
+      },
+      "cross_tp_steps": 0
+    }
+  }
+}

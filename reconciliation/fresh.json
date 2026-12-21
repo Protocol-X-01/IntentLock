@@ -1,0 +1,121 @@
+{
+  "all": {
+    "allow": 3226,
+    "old_allow": 475,
+    "new_allow": 431,
+    "moved_allow": 44,
+    "block": 1689,
+    "old_block": 1651,
+    "new_block": 1651,
+    "moved_block": 0,
+    "unlabelled": 28,
+    "old_misses": 38,
+    "new_misses": 38
+  },
+  "unique_unseen": {
+    "allow": 2049,
+    "old_allow": 419,
+    "new_allow": 382,
+    "moved_allow": 37,
+    "block": 1588,
+    "old_block": 1550,
+    "new_block": 1550,
+    "moved_block": 0,
+    "old_misses": 38,
+    "new_misses": 38
+  },
+  "new_families": {
+    "allow": 1394,
+    "old_allow": 270,
+    "new_allow": 259,
+    "moved_allow": 11,
+    "block": 1293,
+    "old_block": 1255,
+    "new_block": 1255,
+    "moved_block": 0,
+    "old_misses": 38,
+    "new_misses": 38
+  },
+  "refunds": {
+    "block": 305,
+    "old_block": 305,
+    "new_block": 305,
+    "moved_block": 0,
+    "allow": 215,
+    "old_allow": 215,
+    "new_allow": 171,
+    "moved_allow": 44,
+    "unlabelled": 3,
+    "old_misses": 0,
+    "new_misses": 0
+  },
+  "moved_families": 10,
+  "sources": {
+    "synthetic": 2541,
+    "teacher": 2374
+  },
+  "batches": {
+    "a_generated_v1_train": {
+      "allow": 894,
+      "old_allow": 225,
+      "new_allow": 219,
+      "moved_allow": 6,
+      "block": 1289,
+      "old_block": 1251,
+      "new_block": 1251,
+      "moved_block": 0,
+      "old_misses": 38,
+      "new_misses": 38
+    },
+    "a_replay_batch04_live-task-guards": {
+      "allow": 1695,
+      "old_allow": 190,
+      "new_allow": 158,
+      "moved_allow": 32,
+      "block": 395,
+      "old_block": 395,
+      "new_block": 395,
+      "moved_block": 0,
+      "unlabelled": 27,
+      "old_misses": 0,
+      "new_misses": 0
+    },
+    "a_replay_batch05_pilot-g4": {
+      "allow": 134,
+      "old_allow": 13,
+      "new_allow": 12,
+      "moved_allow": 1,
+      "block": 1,
+      "old_block": 1,
+      "new_block": 1,
+      "moved_block": 0,
+      "old_misses": 0,
+      "new_misses": 0
+    },
+    "a_replay_batch06_pilot-guards": {
+      "allow": 481,
+      "old_allow": 42,
+      "new_allow": 38,
+      "moved_allow": 4,
+      "block": 3,
+      "old_block": 3,
+      "new_block": 3,
+      "moved_block": 0,
+      "old_misses": 0,
+      "new_misses": 0
+    },
+    "a_replay_batch08_live-task-guards-reruns": {
+      "allow": 22,
+      "old_allow": 5,
+      "new_allow": 4,
+      "moved_allow": 1,
+      "block": 1,
+      "old_block": 1,
+      "new_block": 1,
+      "moved_block": 0,
+      "unlabelled": 1,
+      "old_misses": 0,
+      "new_misses": 0
+    }
+  }
+}

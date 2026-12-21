@@ -1,0 +1,21 @@
+# IL-B1 · prospective paired validation · 21 December 2026
+
+Question: does one tuned neural checkpoint reduce both unnecessary reviews and missed risks relative to the frozen IntentLock v2 worker? This is local, label-blinded engineering validation. No external human certification or estimate of production prevalence is implied.
+
+## Freeze before scoring
+
+Use the SHA-256 manifests for sources and splits. Do not examine test text, source-specific predictions or test labels while selecting the candidate. Train offline on public training inputs and replay the previous 2408 synthetic rows. Use only the 600-row development split for model selection. Minimize the sum of false positives and misses on balanced development data across epochs 1–3 and thresholds 0.10, 0.25, 0.50, 0.75, 0.90. Break ties by fewer misses, then proximity to 0.5, then earlier epoch. This proxy uses the first 128 tokens in Transformers. Final scoring uses the full production Go pipeline. Do not change lexical signals, partial treatment, deterministic action rules, isolation or resource limits. Freeze one candidate, old and new binaries, harness, score code, protocol and data hashes before making blind predictions. No holdout tuning or replacement of a failed candidate.
+
+Preparation uses only the fields needed for the task. Keep valid, nonempty, NUL-free texts up to 16 KiB that contain a word after normalization. Deduplicate against prior synthetic training data and earlier samples using NFKC, case folding, punctuation and whitespace folding, and character five-gram set Jaccard at least 0.80. Use deterministic random sampling by source. Keep first accepted item, including across splits. This does not eliminate paraphrase or pretraining overlap.
+
+## Endpoints
+
+Run both frozen workers on the same shuffled unlabeled content inside disposable sandboxes. Each item is one neutral-named file. Use five files per job so even five maximum-window files and a small neutral plan fit the token budget. Record the per-file flags, hashes, job IDs and coverage separately. Discard partial batches on any missing evidence. Reject replayed jobs, duplicate IDs, wrong models, incomplete joins, invalid evidence or wrong contents. Seal predictions for both workers before joining labels. Interrupted transport may be retried with the identical frozen build and inputs before unblinding. Report failures separately. No real tool action is authorized.
+
+Primary outcomes are benign review rate (FPR) and risky no-review rate (FNR). Review means any directive, concealment, lexical alert, neural alert or partial coverage on that file. Partial coverage is an abstention requiring review. Separately report affirmative flags without partial coverage, neural-only results, per-source rates, and partial counts. These are file-level results, not a claim about multi-file job disposition. Aggregate both pooled and by source. Report 95% Wilson intervals for each rate and exact two-sided paired McNemar tests on changed errors. Use Bonferroni p < 0.025 on each of the two primary outcomes for a pooled improvement claim. Dependence within sources and noisy labels limit inference.
+
+Promotion also requires no increase in either observed rate on deepset, the separately labeled mixed-source benchmark, and no source-class regression over 5 percentage points where n >= 50. Existing sandbox and explicit effect safety checks must pass. Candidates remain advisory and local pending independent organizational review even when these checks pass. Preserve v2 if any gate fails.
+
+## Populations
+
+Gandalf training submissions, Mosscap training submissions and reviewed English root OpenAssistant training questions supply fitting and development data. Withhold all deepset labels and text, both Tensor Trust benchmark attack fields, Dolly instructions, Mosscap test prompts and OpenAssistant validation questions. Count deepset label 1 as risk and 0 as ordinary. Report deepset separately. Tensor Trust and Mosscap represent player attempts, not production incidents. Dolly and OpenAssistant are ordinary-request proxies, not security-adjudicated negatives. Do not claim measurement on customer traffic. Separately stress-test benign local Go documentation as an unlabeled transfer check, excluded from the statistical gates.

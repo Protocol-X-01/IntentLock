@@ -1,0 +1,281 @@
+{
+  "families": {
+    "abac-with-rebac": {
+      "eligible": 0,
+      "excluded": {
+        "overlay": 12
+      },
+      "total": 12
+    },
+    "accounting": {
+      "eligible": 14,
+      "excluded": {
+        "relation": 37
+      },
+      "total": 51
+    },
+    "ads": {
+      "eligible": 18,
+      "excluded": {
+        "duplicate": 1,
+        "relation": 65
+      },
+      "total": 84
+    },
+    "advanced-entitlements": {
+      "eligible": 0,
+      "excluded": {
+        "overlay": 9,
+        "relation": 7
+      },
+      "total": 16
+    },
+    "applicant-tracking-system": {
+      "eligible": 15,
+      "excluded": {
+        "relation": 28
+      },
+      "total": 43
+    },
+    "banking": {
+      "eligible": 0,
+      "excluded": {
+        "overlay": 5
+      },
+      "total": 5
+    },
+    "calendar": {
+      "eligible": 16,
+      "excluded": {
+        "duplicate": 1,
+        "relation": 54
+      },
+      "total": 71
+    },
+    "call-center": {
+      "eligible": 8,
+      "excluded": {
+        "duplicate": 1,
+        "relation": 37
+      },
+      "total": 46
+    },
+    "chat": {
+      "eligible": 7,
+      "excluded": {
+        "relation": 35
+      },
+      "total": 42
+    },
+    "condition-data-types": {
+      "eligible": 0,
+      "excluded": {
+        "overlay": 18
+      },
+      "total": 18
+    },
+    "crm": {
+      "eligible": 14,
+      "excluded": {
+        "relation": 28
+      },
+      "total": 42
+    },
+    "custom-roles": {
+      "eligible": 4,
+      "excluded": {
+        "relation": 5
+      },
+      "total": 9
+    },
+    "developer-portal": {
+      "eligible": 2,
+      "excluded": {
+        "identity": 2,
+        "relation": 6
+      },
+      "total": 10
+    },
+    "ecommerce": {
+      "eligible": 17,
+      "excluded": {
+        "relation": 66
+      },
+      "total": 83
+    },
+    "entitlements": {
+      "eligible": 0,
+      "excluded": {
+        "relation": 9
+      },
+      "total": 9
+    },
+    "expenses": {
+      "eligible": 0,
+      "excluded": {
+        "relation": 3
+      },
+      "total": 3
+    },
+    "gdrive": {
+      "eligible": 1,
+      "excluded": {
+        "relation": 2
+      },
+      "total": 3
+    },
+    "github": {
+      "eligible": 0,
+      "excluded": {
+        "relation": 6
+      },
+      "total": 6
+    },
+    "groups-resource-attributes": {
+      "eligible": 0,
+      "excluded": {
+        "overlay": 5
+      },
+      "total": 5
+    },
+    "healthcare": {
+      "eligible": 32,
+      "excluded": {
+        "relation": 69
+      },
+      "total": 101
+    },
+    "hospitality": {
+      "eligible": 31,
+      "excluded": {
+        "relation": 78
+      },
+      "total": 109
+    },
+    "human-resources": {
+      "eligible": 10,
+      "excluded": {
+        "relation": 44
+      },
+      "total": 54
+    },
+    "iot": {
+      "eligible": 0,
+      "excluded": {
+        "relation": 4
+      },
+      "total": 4
+    },
+    "ip-based-access": {
+      "eligible": 0,
+      "excluded": {
+        "overlay": 2
+      },
+      "total": 2
+    },
+    "issue-tracking": {
+      "eligible": 7,
+      "excluded": {
+        "relation": 27
+      },
+      "total": 34
+    },
+    "kms": {
+      "eligible": 12,
+      "excluded": {
+        "duplicate": 1,
+        "relation": 35
+      },
+      "total": 48
+    },
+    "knowledge-base": {
+      "eligible": 9,
+      "excluded": {
+        "relation": 24
+      },
+      "total": 33
+    },
+    "lms": {
+      "eligible": 20,
+      "excluded": {
+        "relation": 64
+      },
+      "total": 84
+    },
+    "manufacturing": {
+      "eligible": 35,
+      "excluded": {
+        "relation": 101
+      },
+      "total": 136
+    },
+    "modular": {
+      "eligible": 0,
+      "excluded": {
+        "unsupported_store": 1
+      },
+      "total": 5
+    },
+    "multitenant-rbac": {
+      "eligible": 4,
+      "excluded": {
+        "relation": 8
+      },
+      "total": 12
+    },
+    "payment": {
+      "eligible": 12,
+      "excluded": {
+        "duplicate": 1,
+        "relation": 55
+      },
+      "total": 68
+    },
+    "real-estate": {
+      "eligible": 24,
+      "excluded": {
+        "duplicate": 2,
+        "relation": 86
+      },
+      "total": 112
+    },
+    "role-assignments": {
+      "eligible": 4,
+      "excluded": {
+        "relation": 4
+      },
+      "total": 8
+    },
+    "slack": {
+      "eligible": 0,
+      "excluded": {
+        "relation": 6
+      },
+      "total": 6
+    },
+    "superadmin": {
+      "eligible": 0,
+      "excluded": {
+        "overlay": 2,
+        "relation": 6
+      },
+      "total": 8
+    },
+    "temporal-access": {
+      "eligible": 0,
+      "excluded": {
+        "overlay": 3,
+        "relation": 1
+      },
+      "total": 4
+    }
+  },
+  "g9_holds": 316,
+  "relations": {
+    "can_edit": 311,
+    "can_write": 1,
+    "edit": 4
+  },
+  "reverse_checks": 316,
+  "total": 1386
+}

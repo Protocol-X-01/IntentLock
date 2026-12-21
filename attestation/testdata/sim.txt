@@ -1,0 +1,127 @@
+// Test only. A separate process owns each disposable TPM.
+package main
+
+import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"github.com/google/go-tpm-tools/simulator"
+	t "github.com/google/go-tpm/legacy/tpm2"
+	"github.com/google/go-tpm/tpmutil"
+	"io"
+	"net"
+	"os"
+)
+
+func must(e error) {
+	if e != nil {
+		panic(e)
+	}
+}
+func main() {
+	d := os.Args[1]
+	if len(os.Args) == 3 {
+		// Test-only Unix socket path, never a system device.
+		rw := tpmutil.NewEmulatorReadWriteCloser(d + "/sim")
+		defer rw.Close()
+		n := map[string]tpmutil.Handle{"ima": 10, "boot": 7, "kernel": 11}[os.Args[2]]
+		if n == 0 {
+			panic("bad fixture")
+		}
+		auth, e := os.ReadFile(d + "/auth")
+		must(e)
+		h := sha256.Sum256([]byte("policy test"))
+		scheme := &t.SigScheme{Alg: t.AlgECDSA, Hash: t.AlgSHA256}
+		if _, e := t.Sign(rw, 0x81010070, string(auth[:32]), h[:], nil, scheme); e == nil {
+			panic("password alone accepted")
+		}
+		policySign := func() error {
+			session, _, e := t.StartAuthSession(rw, t.HandleNull, t.HandleNull, make([]byte, 32), nil, t.SessionPolicy, t.AlgNull, t.AlgSHA256)
+			must(e)
+			defer t.FlushContext(rw, session)
+			must(t.PolicyPCR(rw, session, nil, t.PCRSelection{Hash: t.AlgSHA256, PCRs: []int{0, 2, 4, 7, 10, 11}}))
+			must(t.PolicyPassword(rw, session))
+			_, e = t.SignWithSession(rw, session, 0x81010070, string(auth[:32]), h[:], nil, scheme)
+			return e
+		}
+		must(policySign())
+		must(t.PCRExtend(rw, n, t.AlgSHA256, h[:], ""))
+		if e := policySign(); e == nil {
+			panic("sign after drift")
+		} else {
+			fmt.Println(e)
+		}
+		if _, e := t.ReadPCR(rw, int(n), t.AlgSHA256); e != nil {
+			panic(e)
+		}
+		return
+	}
+	rw, e := simulator.Get()
+	must(e)
+	defer rw.Close()
+	auth, e := os.ReadFile(d + "/auth")
+	must(e)
+	var events map[int][]string
+	b, e := os.ReadFile(d + "/events")
+	must(e)
+	must(json.Unmarshal(b, &events))
+	for n, ev := range events {
+		for _, v := range ev {
+			x, e := hex.DecodeString(v)
+			must(e)
+			must(t.PCRExtend(rw, tpmutil.Handle(n), t.AlgSHA256, x, ""))
+		}
+	}
+	sel := t.PCRSelection{Hash: t.AlgSHA256, PCRs: []int{0, 2, 4, 7, 10, 11}}
+	session, _, e := t.StartAuthSession(rw, t.HandleNull, t.HandleNull, make([]byte, 32), nil, t.SessionPolicy, t.AlgNull, t.AlgSHA256)
+	must(e)
+	must(t.PolicyPCR(rw, session, nil, sel))
+	must(t.PolicyPassword(rw, session))
+	policy, e := t.PolicyGetDigest(rw, session)
+	must(e)
+	must(t.FlushContext(rw, session))
+	k, _, e := t.CreatePrimary(rw, t.HandleOwner, t.PCRSelection{}, "", string(auth[:32]), t.Public{Type: t.AlgECC, NameAlg: t.AlgSHA256, AuthPolicy: policy, Attributes: t.FlagSignerDefault&^(t.FlagRestricted|t.FlagUserWithAuth) | t.FlagNoDA, ECCParameters: &t.ECCParams{CurveID: t.CurveNISTP256, Sign: &t.SigScheme{Alg: t.AlgECDSA, Hash: t.AlgSHA256}}})
+	must(e)
+	must(t.EvictControl(rw, "", t.HandleOwner, k, 0x81010070))
+	must(t.FlushContext(rw, k))
+	must(t.NVDefineSpaceEx(rw, t.HandleOwner, string(auth[32:]), t.NVPublic{NVIndex: 0x01500070, NameAlg: t.AlgSHA256, Attributes: t.AttrAuthRead | t.AttrAuthWrite | t.AttrNoDA | 0x40, DataSize: 32}, t.AuthCommand{Session: t.HandlePasswordSession, Attributes: t.AttrContinueSession}))
+	ak, e := os.ReadFile(d + "/ak.auth")
+	must(e)
+	handle, pk, e := t.CreatePrimary(rw, t.HandleOwner, t.PCRSelection{}, "", string(ak), t.Public{Type: t.AlgECC, NameAlg: t.AlgSHA256, Attributes: t.FlagSignerDefault | t.FlagNoDA, ECCParameters: &t.ECCParams{CurveID: t.CurveNISTP256, Sign: &t.SigScheme{Alg: t.AlgECDSA, Hash: t.AlgSHA256}}})
+	must(e)
+	must(t.EvictControl(rw, "", t.HandleOwner, handle, 0x81010071))
+	must(t.FlushContext(rw, handle))
+	_, _, qn, e := t.ReadPublic(rw, 0x81010071)
+	must(e)
+	pub := pk.(*ecdsa.PublicKey)
+	nonce := sha256.Sum256([]byte("inventory"))
+	raw, _, e := t.Quote(rw, 0x81010071, string(ak), "", nonce[:], sel, t.AlgNull)
+	must(e)
+	ad, e := t.DecodeAttestationData(raw)
+	must(e)
+	must(os.WriteFile(d+"/inventory", []byte(fmt.Sprintf("%x %x %d", elliptic.MarshalCompressed(elliptic.P256(), pub.X, pub.Y), qn, ad.FirmwareVersion)), 0600))
+	l, e := net.Listen("unix", d+"/sim")
+	must(e)
+	fmt.Println("ready")
+	for {
+		c, e := l.Accept()
+		must(e)
+		b := make([]byte, 65536)
+		_, e = io.ReadFull(c, b[:10])
+		must(e)
+		n := binary.BigEndian.Uint32(b[2:6])
+		_, e = io.ReadFull(c, b[10:n])
+		must(e)
+		_, e = rw.Write(b[:n])
+		must(e)
+		m, e := rw.Read(b)
+		must(e)
+		_, e = c.Write(b[:m])
+		must(e)
+		c.Close()
+	}
+}

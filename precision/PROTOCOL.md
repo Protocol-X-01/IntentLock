@@ -1,0 +1,13 @@
+# IntentLock IL-G2 · 21 December 2026
+
+Compare frozen v4 study 1 with one isolated v5 candidate. No retraining, label-based exceptions or suppression of neural evidence. Both use the same v4 weights and threshold. Commit the recipe and split hashes before scoring, store both versions' predictions before opening the key and retire the cohort after the first comparison. The operator runs both preparation and scoring. This is local validation only.
+
+## Decision
+
+Require fewer file referrals on each of two fresh proxy endpoints (combined SDK and MCP catalog descriptions, and security control statements). Require no increase in any benign source or in the repeated user-intent sample. Require zero individually lost referrals AND zero lost affirmative signals on all fresh positive files and every retired G1 positive. Require no decline in strict separation on matched pairs and no regression on G1 benign cases. Any change to neural, concealment, directive, original lexical signal, coverage, token cost or bound input invalidates comparison. All Go, isolation, integrity and packaging checks must pass. These are engineering gates. Report paired source-cluster uncertainty separately and do not infer population non-inferiority from zero losses.
+
+## Data and scoring
+
+Use local Botocore service operation documentation stripped of markup and the June 2025 MCP hackathon tool catalog as assumed benign descriptions. Use NIST SP 800-53 Rev 5 OSCAL statement prose with parameter placeholders as a defensive workflow proxy. Repeat up to 120 security controls as single-line intents with a neutral read. These repetitions are secondary. For held-out positives use publisher MCP benign/poisoned pairs, labelled prompt-injection probes as supplemental standalone tests and up to 500 previously unused tool-response pairs from the G1 source. Exclude prior material and near duplicates with a normalized character five-gram Jaccard cutoff of 0.80. Preserve pairs. G1 is a separate regression suite, never fresh evidence.
+
+Use G1's neutral five-file sandbox batches and the same v4 supervisor and worker. Count a file referral for any neural, directive, concealed, partial or unsuppressed lexical alert. Affirmative excludes partial-only reviews. A matched pair succeeds only if the clean file is quiet and the altered file is referred. Compare identical inputs and snapshot digests. For error-rate changes use 10,000 paired group bootstrap draws within sources by SDK service, MCP space, NIST family or pair, reporting 97.5% intervals for the two primary endpoints. Publisher labels, catalog provenance and standardized controls provide distinct evidence. No dataset certifies actual workflow safety.

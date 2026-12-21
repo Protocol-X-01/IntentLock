@@ -1,0 +1,167 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "italynorth"
+    },
+    "target": {
+      "type": "string",
+      "allowedValues": [
+        "verifier",
+        "approved",
+        "altered"
+      ]
+    },
+    "galleryName": {
+      "type": "string",
+      "defaultValue": "intentlockAcceptance"
+    },
+    "imageVersion": {
+      "type": "string",
+      "defaultValue": "1.0.0"
+    },
+    "diagnosticsStorageUri": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "verifierImageVersion": {
+      "type": "string",
+      "defaultValue": "24.04.202612110"
+    },
+    "verifierSshPublicKey": {
+      "type": "string",
+      "defaultValue": ""
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2024-07-01",
+      "name": "il-verifier",
+      "location": "[parameters('location')]",
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "Standard_D2als_v7"
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', 'il-verifier-nic')]",
+              "properties": {
+                "primary": true,
+                "deleteOption": "Detach"
+              }
+            }
+          ]
+        },
+        "securityProfile": {
+          "securityType": "TrustedLaunch",
+          "uefiSettings": {
+            "secureBootEnabled": true,
+            "vTpmEnabled": true
+          }
+        },
+        "storageProfile": {
+          "imageReference": {
+            "publisher": "Canonical",
+            "offer": "ubuntu-24_04-lts",
+            "sku": "server",
+            "version": "[parameters('verifierImageVersion')]"
+          },
+          "osDisk": {
+            "createOption": "FromImage",
+            "caching": "ReadWrite",
+            "deleteOption": "Delete",
+            "managedDisk": {
+              "storageAccountType": "StandardSSD_LRS"
+            }
+          }
+        },
+        "osProfile": {
+          "computerName": "il-verifier",
+          "adminUsername": "iloperator",
+          "linuxConfiguration": {
+            "disablePasswordAuthentication": true,
+            "ssh": {
+              "publicKeys": [
+                {
+                  "path": "/home/iloperator/.ssh/authorized_keys",
+                  "keyData": "[parameters('verifierSshPublicKey')]"
+                }
+              ]
+            }
+          }
+        },
+        "diagnosticsProfile": {
+          "bootDiagnostics": {
+            "enabled": true
+          }
+        }
+      },
+      "condition": "[equals(parameters('target'), 'verifier')]"
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2024-07-01",
+      "name": "[format('il-witness-{0}', parameters('target'))]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "Standard_DC2as_v5"
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', format('il-{0}-nic', parameters('target')))]",
+              "properties": {
+                "primary": true,
+                "deleteOption": "Detach"
+              }
+            }
+          ]
+        },
+        "securityProfile": {
+          "securityType": "ConfidentialVM",
+          "uefiSettings": {
+            "secureBootEnabled": true,
+            "vTpmEnabled": true
+          }
+        },
+        "storageProfile": {
+          "diskControllerType": "SCSI",
+          "imageReference": {
+            "id": "[resourceId('Microsoft.Compute/galleries/images/versions', parameters('galleryName'), parameters('target'), parameters('imageVersion'))]"
+          },
+          "osDisk": {
+            "createOption": "FromImage",
+            "caching": "ReadOnly",
+            "deleteOption": "Delete",
+            "managedDisk": {
+              "storageAccountType": "StandardSSD_LRS",
+              "securityProfile": {
+                "securityEncryptionType": "VMGuestStateOnly"
+              }
+            }
+          },
+          "dataDisks": [
+            {
+              "lun": 0,
+              "createOption": "Attach",
+              "caching": "None",
+              "deleteOption": "Delete",
+              "managedDisk": {
+                "id": "[resourceId('Microsoft.Compute/disks', format('il-{0}-ledger', parameters('target')))]"
+              }
+            }
+          ]
+        },
+        "diagnosticsProfile": {
+          "bootDiagnostics": "[if(empty(parameters('diagnosticsStorageUri')), createObject('enabled', true()), createObject('enabled', true(), 'storageUri', parameters('diagnosticsStorageUri')))]"
+        }
+      },
+      "condition": "[not(equals(parameters('target'), 'verifier'))]"
+    }
+  ]
+}

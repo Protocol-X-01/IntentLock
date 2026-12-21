@@ -1,0 +1,12 @@
+<evaluation>
+  <qa_pair><question>On the split fixture, run review and recall the trace. Which queue is recorded for the three-file bundle?</question><answer>manual_review</answer></qa_pair>
+  <qa_pair><question>On the split fixture, compare the reviewed and recalled cross-file alert. Is it set on both?</question><answer>true</answer></qa_pair>
+  <qa_pair><question>Review the split fixture twice, recall both traces and compare evidence digests. Are the digests identical?</question><answer>true</answer></qa_pair>
+  <qa_pair><question>Review the split fixture twice. Are the trace IDs identical?</question><answer>false</answer></qa_pair>
+  <qa_pair><question>Review the split fixture and recall its trace. How many sandbox jobs are identified across the stages of this one trace?</question><answer>2</answer></qa_pair>
+  <qa_pair><question>Review the split fixture and recall the trace. How many files are in the bound snapshot?</question><answer>3</answer></qa_pair>
+  <qa_pair><question>Compare the publisher and reviewer verified fields across review and trace on the publisher-only fixture. How many verified signers does each show?</question><answer>1</answer></qa_pair>
+  <qa_pair><question>Review the publisher-only split fixture and recall its trace. Which raw risk does it report despite the publisher signature?</question><answer>review</answer></qa_pair>
+  <qa_pair><question>Review the split fixture twice and recall both traces. Do any of the four results authorize execution?</question><answer>false</answer></qa_pair>
+  <qa_pair><question>Recall both reviews of the split fixture. Which final stage records signature checks in both?</question><answer>attestations</answer></qa_pair>
+</evaluation>

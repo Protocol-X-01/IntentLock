@@ -1,0 +1,52 @@
+// Copyright 2026 Protocol-X. Test-only firmware capture.
+package main
+
+import (
+	"encoding/base64"
+	"encoding/hex"
+	"fmt"
+	"os"
+	"time"
+
+	t "github.com/google/go-tpm/legacy/tpm2"
+	"golang.org/x/sys/unix"
+)
+
+func capture(console *os.File) error {
+	if e := unix.Mount("securityfs", "/security", "securityfs", unix.MS_NOSUID|unix.MS_NODEV|unix.MS_NOEXEC, ""); e != nil {
+		return e
+	}
+	log, e := os.ReadFile("/security/tpm0/binary_bios_measurements")
+	if e != nil {
+		return e
+	}
+	tpm, e := t.OpenTPM("/dev/tpmrm0")
+	if e != nil {
+		return e
+	}
+	defer tpm.Close()
+	pcr, e := t.ReadPCR(tpm, 7, t.AlgSHA256)
+	if e != nil {
+		return e
+	}
+	fmt.Fprintf(console, "firmware-lab:pcr7:%s\nfirmware-lab:log:%s\n", hex.EncodeToString(pcr), base64.StdEncoding.EncodeToString(log))
+	return nil
+}
+
+func main() {
+	if os.Getpid() != 1 {
+		return
+	}
+	if unix.Mount("devtmpfs", "/dev", "devtmpfs", unix.MS_NOSUID|unix.MS_NOEXEC, "") == nil {
+		console, e := os.OpenFile("/dev/console", os.O_WRONLY, 0)
+		if e == nil {
+			if e = capture(console); e != nil {
+				fmt.Fprintln(console, "firmware-lab:error:", e)
+			}
+			console.Close()
+		}
+	}
+	for {
+		time.Sleep(time.Hour)
+	}
+}

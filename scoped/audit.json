@@ -1,0 +1,16 @@
+{
+  "counts": {
+    "allow": 1444,
+    "before_allow": 97,
+    "after_allow": 91,
+    "block": 302,
+    "baseline_misses": 209,
+    "candidate_misses": 209
+  },
+  "overlap": 0,
+  "matched_families": 2,
+  "changed_sources": {
+    "synthetic": 5,
+    "teacher": 1
+  }
+}

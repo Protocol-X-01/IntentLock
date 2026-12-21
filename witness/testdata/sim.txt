@@ -1,0 +1,51 @@
+// Test only. A separate process owns each disposable TPM.
+package main
+
+import (
+	"encoding/binary"
+	"fmt"
+	"github.com/google/go-tpm-tools/simulator"
+	t "github.com/google/go-tpm/legacy/tpm2"
+	"io"
+	"net"
+	"os"
+)
+
+func must(e error) {
+	if e != nil {
+		panic(e)
+	}
+}
+func main() {
+	d := os.Args[1]
+	rw, e := simulator.Get()
+	must(e)
+	defer rw.Close()
+	auth, e := os.ReadFile(d + "/auth")
+	must(e)
+	k, _, e := t.CreatePrimary(rw, t.HandleOwner, t.PCRSelection{}, "", string(auth[:32]), t.Public{Type: t.AlgECC, NameAlg: t.AlgSHA256, Attributes: t.FlagSignerDefault&^t.FlagRestricted | t.FlagNoDA, ECCParameters: &t.ECCParams{CurveID: t.CurveNISTP256, Sign: &t.SigScheme{Alg: t.AlgECDSA, Hash: t.AlgSHA256}}})
+	must(e)
+	must(t.EvictControl(rw, "", t.HandleOwner, k, 0x81010070))
+	must(t.FlushContext(rw, k))
+	must(t.NVDefineSpaceEx(rw, t.HandleOwner, string(auth[32:]), t.NVPublic{NVIndex: 0x01500070, NameAlg: t.AlgSHA256, Attributes: t.AttrAuthRead | t.AttrAuthWrite | t.AttrNoDA | 0x40, DataSize: 32}, t.AuthCommand{Session: t.HandlePasswordSession, Attributes: t.AttrContinueSession}))
+	l, e := net.Listen("unix", d+"/sim")
+	must(e)
+	fmt.Println("ready")
+	for {
+		c, e := l.Accept()
+		must(e)
+		b := make([]byte, 65536)
+		_, e = io.ReadFull(c, b[:10])
+		must(e)
+		n := binary.BigEndian.Uint32(b[2:6])
+		_, e = io.ReadFull(c, b[10:n])
+		must(e)
+		_, e = rw.Write(b[:n])
+		must(e)
+		m, e := rw.Read(b)
+		must(e)
+		_, e = c.Write(b[:m])
+		must(e)
+		c.Close()
+	}
+}

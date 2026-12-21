@@ -1,0 +1,195 @@
+// Copyright 2026 Protocol-X. Test-only fixture, excluded from the appliance.
+package main
+
+import (
+	"bytes"
+	"crypto/ecdsa"
+	"crypto/ed25519"
+	"crypto/elliptic"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"golang.org/x/sys/unix"
+)
+
+func relayBundle(target Guest) (bundle, error) {
+	node := func(id uint64, prefix string) Node {
+		return Node{Cluster: id, CA: hash([]byte(prefix)), Endpoints: []string{
+			"https://" + prefix + "1.example:443", "https://" + prefix + "2.example:443", "https://" + prefix + "3.example:443"}}
+	}
+	c := Council{Primary: node(100, "primary"), Spare: node(101, "spare"),
+		Clients:    []string{hash([]byte("client-a")), hash([]byte("client-b"))},
+		Custodians: []string{hash([]byte("cust-a")), hash([]byte("cust-b")), hash([]byte("cust-c"))}}
+	s := Shield{Roles: map[string]string{}}
+	for _, role := range []string{"broker", "observer", "transfer", "identity", "consent", "seal", "inspect", "candidate", "lock", "join", "commit", "init"} {
+		s.Roles[role] = hash([]byte(role))
+	}
+	point := func() (string, error) {
+		key, e := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if e != nil {
+			return "", e
+		}
+		return hex.EncodeToString(elliptic.MarshalCompressed(key.Curve, key.X, key.Y)), nil
+	}
+	for i := range 4 {
+		g := target
+		var e error
+		if i > 0 {
+			g.Witness, e = point()
+			if e != nil {
+				return bundle{}, e
+			}
+			g.Chip = strings.Repeat(fmt.Sprintf("%02x", 20+i), 64)
+			g.Instance = hash([]byte(g.Witness + "instance"))
+			g.VCEK = hash([]byte(g.Witness + "cert"))
+		}
+		ak, e := point()
+		if e != nil {
+			return bundle{}, e
+		}
+		h := hash([]byte(g.Witness))
+		c.Platforms = append(c.Platforms, Platform{Witness: g.Witness, AK: ak, Qualified: "000b" + h,
+			PCR0: h, PCR2: h, PCR4: h, PCR11: h, IMAPrefix: h, Executable: h})
+		c.Hardware = append(c.Hardware, g.Witness)
+		c.Mirrors = append(c.Mirrors, Node{Cluster: uint64(i + 1), CA: h})
+		s.Guests = append(s.Guests, g)
+	}
+	shield, e := json.Marshal(s)
+	if e != nil {
+		return bundle{}, e
+	}
+	c.Shield = hash(shield)
+	council, e := json.Marshal(c)
+	if e != nil {
+		return bundle{}, e
+	}
+	return bundle{append(bytes.Repeat([]byte{1}, 32), bytes.Repeat([]byte{2}, 32)...),
+		bytes.Repeat([]byte{3}, 32), bytes.Repeat([]byte{4}, 32), council, shield}, nil
+}
+
+func relayFixture() error {
+	if os.Getpid() == 1 {
+		if unix.Mount("devtmpfs", "/dev", "devtmpfs", unix.MS_NOSUID|unix.MS_NOEXEC, "") != nil ||
+			unix.Mount("sysfs", "/sys", "sysfs", unix.MS_RDONLY|unix.MS_NODEV|unix.MS_NOSUID|unix.MS_NOEXEC, "") != nil ||
+			unix.Mount("tmpfs", "/keys", "tmpfs", unix.MS_NODEV|unix.MS_NOSUID|unix.MS_NOEXEC, "size=512k,mode=0700") != nil {
+			return errClosed
+		}
+	}
+	key := ed25519.NewKeyFromSeed(make([]byte, 32))
+	target := Guest{
+		Witness: "036b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296",
+		Product: "Milan", Chip: strings.Repeat("01", 64), Instance: strings.Repeat("02", 32),
+		Launch: strings.Repeat("03", 48), IDKey: strings.Repeat("04", 48), AuthorKey: strings.Repeat("05", 48),
+		VCEK: hash(nil), MinSVN: 1, MinTCB: 0x0101000000000101, MinBuild: 1, MinVersion: 256,
+	}
+	boot := bootPolicy{hexKey(key), target.Witness}
+	root := digestJSON(boot)
+	if os.Getpid() != 1 {
+		if len(os.Args) != 2 {
+			return errClosed
+		}
+		inventory := os.Args[1] == "inventory-test"
+		if !inventory && os.Args[1] != "provision-test" {
+			return errClosed
+		}
+		verified := false
+		var payload []byte
+		if !inventory {
+			b, e := relayBundle(target)
+			if e != nil {
+				return e
+			}
+			payload, e = json.Marshal(b)
+			if e != nil {
+				return e
+			}
+		}
+		reply, e := clientExchange(duplex{os.Stdin, os.Stdout}, target, root, key, payload,
+			func(g Guest, report []byte, nonce [64]byte) bool {
+				verified = labVerify(g, report, nonce)
+				return verified && !inventory
+			})
+		if inventory && verified && e != nil {
+			return nil
+		}
+		if !inventory && verified && e == nil && string(reply) == "staged" {
+			return nil
+		}
+		return errClosed
+	}
+	console, e := os.OpenFile("/dev/console", os.O_WRONLY, 0)
+	if e != nil {
+		return e
+	}
+	defer console.Close()
+	if !waitDevices(20*time.Second, func() bool { return witnessPort(provisionPort) != "" }) {
+		return errClosed
+	}
+	fmt.Fprintln(console, "relay-lab: ready")
+	received := false
+	prior := 0
+	for !received {
+		port, e := waitPort(provisionPort)
+		if e != nil {
+			return e
+		}
+		var invoked, reported bool
+		e = provision(duplex{port, port}, boot,
+			func(data [64]byte) ([]byte, error) { reported = true; return laboratoryReport(target, data, nil) },
+			func(b bundle) error {
+				invoked = true
+				if prior != 1 {
+					return errClosed
+				}
+				if e := stageAndSeal(b); e != nil {
+					return e
+				}
+				var c Council
+				if !canonical(b.Policy, &c) {
+					return errClosed
+				}
+				if _, e := c.shield("/keys/shield"); e != nil {
+					return e
+				}
+				for name, want := range map[string][]byte{"auth": b.Auth, "ak.auth": b.AKAuth, "storage.key": b.Storage, "policy": b.Policy, "shield": b.Shield} {
+					file := "/keys/" + name
+					actual, e := readPrivate(file, 65536)
+					if e != nil || !bytes.Equal(actual, want) {
+						return errClosed
+					}
+					f, writeErr := os.OpenFile(file, os.O_WRONLY, 0)
+					if f != nil {
+						f.Close()
+					}
+					if !errors.Is(writeErr, unix.EROFS) {
+						return errClosed
+					}
+				}
+				return nil
+			})
+
+		port.Close()
+		if invoked {
+			if e != nil {
+				return e
+			}
+			received = true
+		} else if reported {
+			files, e := os.ReadDir("/keys")
+			if e != nil || len(files) != 0 {
+				return errClosed
+			}
+			prior++
+			fmt.Fprintln(console, "relay-lab: inventory closed before credential frame")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	fmt.Fprintln(console, "relay-lab: fresh TLS provisioning staged exclusive read-only credentials")
+	return nil
+}

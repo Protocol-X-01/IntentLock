@@ -1,0 +1,25 @@
+#!/bin/bash
+# Copyright 2026 Protocol-X. See LICENSE.
+# Trusted operator entry point. Never expose systemd-run itself to a worker.
+set -eu
+export LC_ALL=C
+plan=no
+if [[ ${1:-} == --plan ]]; then plan=yes; shift; fi
+if [[ $# != 2 || ! $1 =~ ^[a-z][a-z0-9_-]{0,47}$ || ! $2 =~ ^[0-9a-f:.]{2,39}$ || $2 != *[.:]* ]]; then
+    echo "Usage: intentlock-fetch [--plan] RULE SINGLE_IP" >&2
+    exit 2
+fi
+# Independently configured exact host, never a CIDR. systemd validates the address.
+args=(/usr/bin/systemd-run --quiet --collect --wait --pipe --service-type=exec
+    --expand-environment=no
+    -p DynamicUser=yes -p NoNewPrivileges=yes -p 'CapabilityBoundingSet='
+    -p PrivateDevices=yes -p PrivateTmp=yes -p ProtectSystem=strict
+    -p ProtectHome=yes -p ProtectKernelTunables=yes -p ProtectControlGroups=yes
+    -p RestrictNamespaces=yes -p RestrictSUIDSGID=yes -p LockPersonality=yes
+    -p 'RestrictAddressFamilies=AF_INET AF_INET6'
+    -p IPAddressDeny=any -p "IPAddressAllow=$2"
+    -p TasksMax=48 -p MemoryMax=192M -p CPUQuota=100% -p RuntimeMaxSec=20s
+    -p LimitCORE=0 -p LimitNOFILE=128
+    -- /usr/local/libexec/intentlock-fw fetch /etc/intentlock/egress.policy "$1")
+if [[ $plan == yes ]]; then printf '%q ' "${args[@]}"; printf '\n'; exit 0; fi
+exec "${args[@]}" </dev/null

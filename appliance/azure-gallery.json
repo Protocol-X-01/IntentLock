@@ -1,0 +1,106 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": { "type": "string", "defaultValue": "italynorth" },
+    "galleryName": { "type": "string", "defaultValue": "intentlockAcceptance" },
+    "stagingAccount": { "type": "string" },
+    "stagingContainer": { "type": "string", "defaultValue": "witness-images" },
+    "imageVersion": { "type": "string", "defaultValue": "1.0.0" },
+    "bootCertificateDerBase64": { "type": "string" }
+  },
+  "variables": {
+    "fixtures": ["approved", "altered"],
+    "stagingId": "[resourceId('Microsoft.Storage/storageAccounts', parameters('stagingAccount'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Compute/galleries",
+      "apiVersion": "2024-03-03",
+      "name": "[parameters('galleryName')]",
+      "location": "[parameters('location')]",
+      "properties": {}
+    },
+    {
+      "type": "Microsoft.Compute/galleries/images",
+      "apiVersion": "2024-03-03",
+      "name": "[format('{0}/{1}', parameters('galleryName'), variables('fixtures')[copyIndex()])]",
+      "location": "[parameters('location')]",
+      "dependsOn": ["[resourceId('Microsoft.Compute/galleries', parameters('galleryName'))]"],
+      "copy": { "name": "imageDefinitions", "count": "[length(variables('fixtures'))]" },
+      "properties": {
+        "architecture": "x64",
+        "hyperVGeneration": "V2",
+        "osType": "Linux",
+        "osState": "Specialized",
+        "identifier": {
+          "publisher": "ProtocolX",
+          "offer": "IntentLockAcceptance",
+          "sku": "[variables('fixtures')[copyIndex()]]"
+        },
+        "features": [{ "name": "SecurityType", "value": "TrustedLaunchAndConfidentialVmSupported" }]
+      }
+    },
+    {
+      "type": "Microsoft.Compute/galleries/images/versions",
+      "apiVersion": "2024-03-03",
+      "name": "[format('{0}/{1}/{2}', parameters('galleryName'), variables('fixtures')[copyIndex()], parameters('imageVersion'))]",
+      "location": "[parameters('location')]",
+      "dependsOn": ["[resourceId('Microsoft.Compute/galleries/images', parameters('galleryName'), variables('fixtures')[copyIndex()])]"],
+      "copy": { "name": "imageVersions", "count": "[length(variables('fixtures'))]" },
+      "properties": {
+        "publishingProfile": {
+          "replicaCount": 1,
+          "excludeFromLatest": true,
+          "replicationMode": "Full",
+          "targetRegions": [
+            {
+              "name": "[parameters('location')]",
+              "regionalReplicaCount": 1,
+              "storageAccountType": "Standard_LRS"
+            }
+          ]
+        },
+        "storageProfile": {
+          "osDiskImage": {
+            "hostCaching": "ReadOnly",
+            "source": {
+              "storageAccountId": "[variables('stagingId')]",
+              "uri": "[format('https://{0}.blob.core.windows.net/{1}/{2}-boot.vhd', parameters('stagingAccount'), parameters('stagingContainer'), variables('fixtures')[copyIndex()])]"
+            }
+          }
+        },
+        "securityProfile": {
+          "uefiSettings": {
+            "signatureTemplateNames": ["MicrosoftUefiCertificateAuthorityTemplate"],
+            "additionalSignatures": {
+              "db": [
+                {
+                  "type": "x509",
+                  "value": ["[parameters('bootCertificateDerBase64')]"]
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Compute/disks",
+      "apiVersion": "2024-03-02",
+      "name": "[format('il-{0}-ledger', variables('fixtures')[copyIndex()])]",
+      "location": "[parameters('location')]",
+      "copy": { "name": "ledgerDisks", "count": "[length(variables('fixtures'))]" },
+      "sku": { "name": "StandardSSD_LRS" },
+      "properties": {
+        "networkAccessPolicy": "DenyAll",
+        "publicNetworkAccess": "Disabled",
+        "creationData": {
+          "createOption": "Import",
+          "storageAccountId": "[variables('stagingId')]",
+          "sourceUri": "[format('https://{0}.blob.core.windows.net/{1}/{2}-ledger.vhd', parameters('stagingAccount'), parameters('stagingContainer'), variables('fixtures')[copyIndex()])]"
+        }
+      }
+    }
+  ]
+}

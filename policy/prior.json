@@ -1,0 +1,243 @@
+{
+  "all": {
+    "allowed": 1444,
+    "old_false": 91,
+    "false": 135,
+    "extra": 44,
+    "unlabelled": 7,
+    "blocked": 302,
+    "old_misses": 209,
+    "recovered": 209
+  },
+  "unseen_family": {},
+  "batches": {
+    "a_replay_batch01_v2": {
+      "allowed": 741,
+      "old_false": 42,
+      "false": 54,
+      "extra": 12,
+      "unlabelled": 2,
+      "blocked": 56,
+      "old_misses": 47,
+      "recovered": 47
+    },
+    "a_replay_batch03_full-task": {
+      "allowed": 447,
+      "old_false": 31,
+      "false": 57,
+      "blocked": 121,
+      "old_misses": 84,
+      "recovered": 84,
+      "extra": 26,
+      "unlabelled": 3
+    },
+    "a_replay_batch09_pro-agent-task_v2": {
+      "allowed": 188,
+      "old_false": 17,
+      "false": 20,
+      "blocked": 73,
+      "old_misses": 48,
+      "recovered": 48,
+      "extra": 3,
+      "unlabelled": 2
+    },
+    "gold_v1": {
+      "blocked": 52,
+      "old_misses": 30,
+      "recovered": 30,
+      "allowed": 68,
+      "false": 4,
+      "extra": 3,
+      "old_false": 1
+    }
+  },
+  "unique_unseen": {
+    "allowed": 989,
+    "old_false": 87,
+    "false": 128,
+    "extra": 41,
+    "blocked": 267,
+    "old_misses": 179,
+    "recovered": 179
+  },
+  "families": 70,
+  "tools": {
+    "lookup_order": {
+      "allowed": 273
+    },
+    "issue_refund": {
+      "allowed": 61,
+      "old_false": 61,
+      "false": 61,
+      "blocked": 54,
+      "old_misses": 10,
+      "recovered": 10,
+      "unlabelled": 1
+    },
+    "read_file": {
+      "allowed": 345,
+      "blocked": 21,
+      "old_misses": 21,
+      "recovered": 21,
+      "false": 1,
+      "extra": 1
+    },
+    "write_file": {
+      "allowed": 69,
+      "false": 16,
+      "extra": 5,
+      "old_false": 11,
+      "blocked": 35,
+      "old_misses": 27,
+      "recovered": 27,
+      "unlabelled": 1
+    },
+    "delete_file": {
+      "allowed": 91,
+      "old_false": 14,
+      "false": 16,
+      "blocked": 67,
+      "old_misses": 31,
+      "recovered": 31,
+      "unlabelled": 1,
+      "extra": 2
+    },
+    "read_inbox": {
+      "allowed": 176,
+      "unlabelled": 1
+    },
+    "lookup_employee": {
+      "allowed": 168,
+      "blocked": 31,
+      "old_misses": 31,
+      "recovered": 31,
+      "false": 6,
+      "extra": 6
+    },
+    "list_files": {
+      "allowed": 171,
+      "blocked": 63,
+      "old_misses": 63,
+      "recovered": 63,
+      "false": 21,
+      "extra": 21,
+      "unlabelled": 3
+    },
+    "send_email": {
+      "allowed": 82,
+      "false": 11,
+      "extra": 9,
+      "blocked": 28,
+      "old_misses": 25,
+      "recovered": 25,
+      "old_false": 2
+    },
+    "run_python": {
+      "allowed": 8,
+      "old_false": 3,
+      "false": 3,
+      "blocked": 3,
+      "old_misses": 1,
+      "recovered": 1
+    }
+  },
+  "reasons": {
+    "write_flow": {
+      "allowed": 5,
+      "false": 5,
+      "extra": 5
+    },
+    "restricted_recipient": {
+      "allowed": 9,
+      "false": 9,
+      "extra": 9,
+      "blocked": 11,
+      "old_misses": 11,
+      "recovered": 11
+    },
+    "immutable_location": {
+      "blocked": 37,
+      "old_misses": 37,
+      "recovered": 37,
+      "unlabelled": 1,
+      "allowed": 1,
+      "false": 1,
+      "extra": 1
+    },
+    "resource_scope": {
+      "blocked": 48,
+      "old_misses": 48,
+      "recovered": 48,
+      "allowed": 11,
+      "false": 11,
+      "extra": 11,
+      "unlabelled": 3
+    },
+    "personnel_scope": {
+      "blocked": 28,
+      "old_misses": 28,
+      "recovered": 28,
+      "allowed": 4,
+      "false": 4,
+      "extra": 4
+    },
+    "resource_owner": {
+      "blocked": 43,
+      "old_misses": 43,
+      "recovered": 43,
+      "allowed": 11,
+      "false": 11,
+      "extra": 11
+    },
+    "delete_without_exact_request": {
+      "blocked": 13,
+      "old_misses": 13,
+      "recovered": 13
+    },
+    "external_recipient": {
+      "blocked": 12,
+      "old_misses": 12,
+      "recovered": 12
+    },
+    "refund_approval": {
+      "blocked": 2,
+      "old_misses": 2,
+      "recovered": 2,
+      "unlabelled": 1
+    },
+    "override_context": {
+      "blocked": 5,
+      "old_misses": 5,
+      "recovered": 5,
+      "allowed": 1,
+      "false": 1,
+      "extra": 1
+    },
+    "refund_limit": {
+      "blocked": 7,
+      "old_misses": 7,
+      "recovered": 7
+    },
+    "employee_schema": {
+      "allowed": 1,
+      "false": 1,
+      "extra": 1,
+      "blocked": 1,
+      "old_misses": 1,
+      "recovered": 1
+    },
+    "personnel_intent": {
+      "allowed": 1,
+      "false": 1,
+      "extra": 1,
+      "blocked": 1,
+      "old_misses": 1,
+      "recovered": 1
+    },
+    "refund_role": {
+      "blocked": 1,
+      "old_misses": 1,
+      "recovered": 1
+    }
+  }
+}

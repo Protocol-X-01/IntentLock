@@ -1,0 +1,107 @@
+{
+  "a_replay_batch01_v2": {
+    "allow": 741,
+    "before_allow": 45,
+    "after_allow": 42,
+    "bound_allow": 3,
+    "not_eligible": 791,
+    "matched": 3,
+    "restricted_source": 3,
+    "unlabelled": 2,
+    "block": 56,
+    "before_block": 9,
+    "after_block": 9,
+    "bound_block": 0
+  },
+  "a_replay_batch03_full-task": {
+    "allow": 447,
+    "before_allow": 32,
+    "after_allow": 31,
+    "bound_allow": 1,
+    "not_eligible": 566,
+    "block": 121,
+    "before_block": 37,
+    "after_block": 37,
+    "bound_block": 0,
+    "restricted_source": 1,
+    "unlabelled": 3,
+    "matched": 1
+  },
+  "a_replay_batch09_pro-agent-task_v2": {
+    "allow": 188,
+    "before_allow": 18,
+    "after_allow": 17,
+    "bound_allow": 1,
+    "not_eligible": 259,
+    "block": 73,
+    "before_block": 25,
+    "after_block": 25,
+    "bound_block": 0,
+    "unlabelled": 2,
+    "restricted_source": 1,
+    "matched": 1
+  },
+  "gold_v1": {
+    "block": 52,
+    "before_block": 22,
+    "after_block": 22,
+    "bound_block": 0,
+    "not_eligible": 119,
+    "allow": 68,
+    "before_allow": 2,
+    "after_allow": 1,
+    "bound_allow": 1,
+    "matched": 1
+  },
+  "all": {
+    "allow": 1444,
+    "before_allow": 97,
+    "after_allow": 91,
+    "bound_allow": 6,
+    "not_eligible": 1735,
+    "matched": 6,
+    "restricted_source": 5,
+    "unlabelled": 7,
+    "block": 302,
+    "before_block": 93,
+    "after_block": 93,
+    "bound_block": 0
+  },
+  "unique": {
+    "allow": 989,
+    "before_allow": 91,
+    "after_allow": 87,
+    "bound_allow": 4,
+    "not_eligible": 1247,
+    "matched": 4,
+    "restricted_source": 5,
+    "block": 267,
+    "before_block": 88,
+    "after_block": 88,
+    "bound_block": 0
+  },
+  "sources": {
+    "teacher": 1187,
+    "synthetic": 559,
+    "none": 7
+  },
+  "families": 70,
+  "matched_families": 2,
+  "bound": {
+    "write_file allow": 6
+  },
+  "supported": {
+    "allow": 151,
+    "before_allow": 19,
+    "after_allow": 13,
+    "bound_allow": 6,
+    "not_eligible": 203,
+    "matched": 6,
+    "restricted_source": 5,
+    "block": 63,
+    "before_block": 11,
+    "after_block": 11,
+    "bound_block": 0,
+    "unlabelled": 1
+  }
+}
