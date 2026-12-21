@@ -165,3 +165,27 @@ Real Codex accepted two screened file reads and one screened tool result per pro
 After retention expired, both providers allowed deletion of the fixture versions. The runner verified the empty listings and then verified the Azure container and B2 bucket were absent. Azure also confirmed removal of the dedicated resource group.
 
 Before creating resources, the buffered estimates were under $0.002 for Azure and under $0.001 for B2. The estimate allows 1 MiB stored for an entire month and 1 MiB of chargeable outbound transfer per provider, plus 100 requests in each applicable tier. It uses public list rates. [Azure Retail Prices API](https://learn.microsoft.com/en-us/azure/cost-management-billing/retail-prices/azure-retail-prices) · [Azure outbound pricing](https://azure.microsoft.com/en-us/pricing/details/bandwidth/) · [Backblaze pricing](https://www.backblaze.com/cloud-storage/pricing) · [Backblaze transaction pricing](https://www.backblaze.com/cloud-storage/transaction-pricing)
+
+### Live three-provider failover
+
+The live runner stages the same synthetic archive in S3 London (`eu-west-2`), Azure Blob UK South (`uksouth`), and the region returned by Backblaze B2. It creates a newer, byte-different version at each archive key. The production reader verifies every older version and its retention in separate calls before the fixture verifier signs the positive plans. The test uses two distinct local signing keys. Operational deployments assign those roles to independent administrators.
+
+The acceptance-only transport returns HTTP 503 without dialing the selected unavailable provider. Every surviving request uses the production HTTPS transport and a real storage service. The runner exercises these routes.
+
+| Simulated outage | Live fallback |
+| --- | --- |
+| S3 | Azure Blob |
+| Azure Blob | Backblaze B2, including its version-specific retention request |
+| Backblaze B2 | S3 |
+
+The runner requires zero archive bytes when all providers are unavailable, when the live fallback returns the newer changed bytes, or when an invalid verifier signature is supplied. In each positive case, real Codex runs against the resulting local snapshot with cloud credentials excluded from its environment. The application workflow checks screened Markdown and XML, one released and one withheld producer result, two withheld file reads, and a passing Go edit and test.
+
+On 21 December 2026, all three services denied early deletion of the approved 305-byte fixture. All three outage routes and rejection cases passed, with Backblaze in `us-east-005`. The intake verifier initially withheld content because the test fixture used hard-linked executables. The corrected fixture used separate executable copies, and all three real Codex workflows passed using the archives from the original live fallbacks. After expiry, both buckets and all object versions were removed, and Azure confirmed removal of the container and the dedicated resource group.
+
+Use the disposable Azure account setup above, AWS CLI temporary credentials, a private B2 app-key file, an authenticated Codex CLI, OpenSSL, and Python with boto3. Review current pricing before starting. On 21 December 2026 the buffered retail estimate was below $0.003 combined, using 100 requests per applicable tier, 1 MiB stored for a full month and 1 MiB of chargeable transfer per provider. The runner uses five-minute per-version locks and verifies removal of both temporary buckets and the Azure container after expiry. Remove the dedicated Azure resource group when the container is gone. [London S3 retail rates](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/eu-west-2/index.json) · [Azure retail prices](https://learn.microsoft.com/en-us/azure/cost-management-billing/retail-prices/azure-retail-prices) · [Backblaze pricing](https://www.backblaze.com/cloud-storage/pricing)
+
+```sh
+python3 validation/provider-failover-live.py /tmp/intentlock-live-provider-check \
+  --azure-scope /absolute/private/azure-scope.json \
+  --b2-env-file /absolute/private/b2.env
+```
