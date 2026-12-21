@@ -89,6 +89,14 @@ func readArchive(body io.Reader, length int64, digest string) ([]byte, error) {
 }
 
 func run(args []string) error {
+	if len(args) > 0 && (args[0] == "repair" || args[0] == "failback") {
+		client := handoffHTTP()
+		defer client.CloseIdleConnections()
+		if args[0] == "repair" {
+			return runRepairWith(context.Background(), client, args[1:], os.Stdout, os.Stderr)
+		}
+		return runFailbackWith(context.Background(), client, args[1:], os.Stdout, os.Stderr)
+	}
 	if len(args) > 0 && args[0] == "failover" {
 		return runFailover(args[1:])
 	}
@@ -121,10 +129,14 @@ func s3Client(region string, client *http.Client) (*s3.Client, error) {
 	if access == "" || secret == "" || token == "" {
 		return nil, errors.New("a temporary read-only handoff role session is required")
 	}
+	return newS3Client(region, access, secret, token, client), nil
+}
+
+func newS3Client(region, access, secret, token string, client *http.Client) *s3.Client {
 	return s3.NewFromConfig(aws.Config{
 		Region: region, Credentials: credentials.NewStaticCredentialsProvider(access, secret, token),
 		HTTPClient: client, RetryMaxAttempts: 1,
-	}), nil
+	})
 }
 
 func parseHandoff(bucket, version, digest, deadline string) (handoff, error) {

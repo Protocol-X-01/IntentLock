@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
@@ -53,9 +54,10 @@ type approval struct {
 }
 
 type approvedPlan struct {
-	digest                   string
+	digest, planSHA          string
 	retainThrough, expiresAt time.Time
 	replicas                 []replica
+	publisher, verifier      ed25519.PublicKey
 }
 
 func parseUTC(value string) (time.Time, error) {
@@ -100,11 +102,19 @@ func readApproval(keyPath, signaturePath string) (approval, error) {
 	if !ok {
 		return approval{}, errPlan
 	}
-	sig, err := readPlanFile(signaturePath, ed25519.SignatureSize)
-	if err != nil || len(sig) != ed25519.SignatureSize {
-		return approval{}, errPlan
+	sig, err := readSignature(signaturePath)
+	if err != nil {
+		return approval{}, err
 	}
 	return approval{key, sig}, nil
+}
+
+func readSignature(path string) ([]byte, error) {
+	sig, err := readPlanFile(path, ed25519.SignatureSize)
+	if err != nil || len(sig) != ed25519.SignatureSize {
+		return nil, errPlan
+	}
+	return sig, nil
 }
 
 func verifyPlan(raw []byte, publisher, verifier approval, digest string, deadline, now time.Time) (approvedPlan, error) {
@@ -135,7 +145,9 @@ func verifyPlan(raw []byte, publisher, verifier approval, digest string, deadlin
 		}
 		seen[r.Provider] = true
 	}
-	return approvedPlan{digest: digest, retainThrough: retain, expiresAt: expires, replicas: p.Replicas}, nil
+	return approvedPlan{digest: digest, planSHA: fmt.Sprintf("%x", sha256.Sum256(raw)),
+		retainThrough: retain, expiresAt: expires, replicas: p.Replicas,
+		publisher: publisher.key, verifier: verifier.key}, nil
 }
 
 func (r replica) valid() bool {
@@ -189,9 +201,7 @@ func selectReplica(ctx context.Context, client *http.Client, plan approvedPlan, 
 			return nil, errPlan
 		}
 		attempt, cancel := context.WithTimeout(ctx, timeout)
-		data, err := fetchPinned(attempt, client, r.Provider, r.Location, handoff{
-			bucket: r.Bucket, owner: r.Owner, version: r.Version, id: plan.digest, retainThrough: plan.retainThrough,
-		})
+		data, err := fetchPinned(attempt, client, r.Provider, r.Location, plan.handoff(r))
 		attemptErr := attempt.Err()
 		cancel()
 		if ctx.Err() != nil {
@@ -220,26 +230,38 @@ func runFailoverWith(ctx context.Context, client *http.Client, args []string, ti
 	if len(args) != 7 {
 		return errors.New("usage: intentlock-handoff failover EXPECTED_SHA256 RETAIN_THROUGH_UTC PLAN PUBLISHER_PUB VERIFIER_PUB PUBLISHER_SIG VERIFIER_SIG")
 	}
-	deadline, err := parseUTC(args[1])
+	plan, err := loadPlan(args)
 	if err != nil {
 		return err
+	}
+	return releasePlan(ctx, client, plan, timeout, out, audit)
+}
+
+func loadPlan(args []string) (approvedPlan, error) {
+	deadline, err := parseUTC(args[1])
+	if err != nil {
+		return approvedPlan{}, err
 	}
 	raw, err := readPlanFile(args[2], maxPlanSize)
 	if err != nil {
-		return err
+		return approvedPlan{}, err
 	}
 	publisher, err := readApproval(args[3], args[5])
 	if err != nil {
-		return err
+		return approvedPlan{}, err
 	}
 	verifier, err := readApproval(args[4], args[6])
 	if err != nil {
-		return err
+		return approvedPlan{}, err
 	}
-	plan, err := verifyPlan(raw, publisher, verifier, args[0], deadline, time.Now())
-	if err != nil {
-		return err
-	}
+	return verifyPlan(raw, publisher, verifier, args[0], deadline, time.Now())
+}
+
+func (plan approvedPlan) handoff(r replica) handoff {
+	return handoff{bucket: r.Bucket, owner: r.Owner, version: r.Version, id: plan.digest, retainThrough: plan.retainThrough}
+}
+
+func releasePlan(ctx context.Context, client *http.Client, plan approvedPlan, timeout time.Duration, out, audit io.Writer) error {
 	data, err := selectReplica(ctx, client, plan, timeout, audit)
 	if err != nil {
 		return err

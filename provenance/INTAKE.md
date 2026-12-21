@@ -110,6 +110,30 @@ bin/intentlock-handoff failover "$SNAPSHOT_SHA256" "$RETAIN_THROUGH_UTC" \
 
 The reader tries replicas in signed order, with up to eight seconds per provider. Timeouts, selected transport failures and HTTP 408, 429, 500, 502, 503 and 504 permit the next attempt. Authentication, certificate validation, missing versions, lock mismatches and byte mismatches stop the handoff. B2 checks retention for the same version in a separate call before releasing bytes. Provider decisions go to stderr. Only verified bytes go to stdout. Codex consumes the locally sealed snapshot, so a subsequent provider outage leaves an already-imported snapshot available. [Azure Storage REST errors](https://learn.microsoft.com/en-us/rest/api/storageservices/common-rest-api-error-codes) · [B2 version retention](https://www.backblaze.com/apidocs/s3-get-object-retention)
 
+### Replica repair and approved failback
+
+The operator selects a healthy source and a repair destination from the existing signed plan. Record the SHA-256 of the exact trusted plan file in the job configuration as `BASE_PLAN_SHA256`. Repair rechecks the source's exact version, digest, and retention, writes a new immutable version to the approved destination, then reads that new version back through the ordinary reader. The output is an unsigned proposal bound to the base plan. Import the already-verified fallback to keep Codex working while review is pending.
+
+In addition to the read credentials, supply the destination's narrowly scoped write credentials to the repair process. Use `INTENTLOCK_REPAIR_AWS_ACCESS_KEY_ID`, `INTENTLOCK_REPAIR_AWS_SECRET_ACCESS_KEY`, and `INTENTLOCK_REPAIR_AWS_SESSION_TOKEN` for S3, `INTENTLOCK_REPAIR_AZURE_STORAGE_TOKEN` for Azure, or `INTENTLOCK_REPAIR_B2_KEY_ID` and `INTENTLOCK_REPAIR_B2_APPLICATION_KEY` for B2. Grant the ability to create a new version with immutable retention in the approved bucket or container. The B2 writer uses the Native API and needs `listBuckets`, `readBucketRetentions`, `writeFiles`, and `writeFileRetentions` on the private Object Lock bucket and snapshot prefix. Keep the write credentials out of the verifier and Codex processes. [S3 locked uploads](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html) · [Azure Put Blob](https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob) · [B2 Native upload](https://www.backblaze.com/apidocs/b2-upload-file)
+
+```sh
+bin/intentlock-handoff repair "$SNAPSHOT_SHA256" "$RETAIN_THROUGH_UTC" \
+  plan.json publisher-public.pem verifier-public.pem publisher.sig verifier.sig \
+  "$BASE_PLAN_SHA256" azure s3 > repair.json
+```
+
+Review the proposal against the trusted base plan. The verifier independently fetches the proposed version using the single-provider reader, with the same trusted digest and retention deadline. Once both authorities have approved the repair, they sign the exact proposal bytes using their respective Ed25519 keys. Use the same two public keys that verified the base plan. For example, sign the proposal on the publisher's signing system with `openssl pkeyutl -sign -rawin -inkey publisher-private.pem -in repair.json -out repair-publisher.sig`. The verifier repeats the command with its own key and signature file.
+
+```sh
+set -o pipefail
+bin/intentlock-handoff failback "$SNAPSHOT_SHA256" "$RETAIN_THROUGH_UTC" \
+  plan.json publisher-public.pem verifier-public.pem publisher.sig verifier.sig \
+  "$BASE_PLAN_SHA256" repair.json repair-publisher.sig repair-verifier.sig |
+  bin/intentlock snapshot-import /absolute/private/store "$SNAPSHOT_SHA256"
+```
+
+Failback accepts one replacement version at the same approved provider and destination. It checks the base plan's expiry and preserves its minimum retention. The repaired copy is tried first. The other approved versions remain available in their original order if that provider is still unavailable. A missing approval or integrity failure releases no bytes. A running Codex session keeps using its imported local snapshot. Subsequent launches can use the approved proposal while the base plan is valid or issue a fresh, independently approved plan. A repair that times out after upload may leave a retained candidate. Rerunning repair can create another retained version, and each prospective failback still requires its exact returned version and separate approval.
+
 ## Acceptance
 
 From the repository root, use a fresh output directory outside the checkout and a working IntentLock user sandbox. Add `--live-codex` to test with the signed-in Codex CLI.
@@ -189,3 +213,7 @@ python3 validation/provider-failover-live.py /tmp/intentlock-live-provider-check
   --azure-scope /absolute/private/azure-scope.json \
   --b2-env-file /absolute/private/b2.env
 ```
+
+Add `--repair` to exercise repair and failback on the same live fixtures. The runner first simulates an S3 outage and keeps Codex on the verified Azure copy while the S3 repair has publisher approval only. It then tests all three repair destinations. Each approved failback must return the exact repaired version after a newer changed version is uploaded at the same key. The verifier independently reads the repaired version before signing, and the runner checks early deletion denial on that version. A separate live Codex launch verifies each returned copy. The loopback matrix additionally covers fallback when a repaired provider remains unavailable.
+
+On 21 December 2026, the live run repaired and independently verified a new version on S3 London, Azure Blob UK South, and B2 `us-east-005`. All three providers denied early deletion of the repaired version. Failback refused publisher-only approval and selected the exact repaired version after verifier approval, even when the latest version had changed bytes. Real Codex completed the screened reads, producer checks, and passing Go edit and test while approval was pending and again after each of the three failbacks. The temporary versions, buckets, Azure containers and dedicated Azure resource group were verified removed after the retention windows expired.
