@@ -22,6 +22,11 @@ var (
 	b2Region     = regexp.MustCompile(`^[a-z]{2}-[a-z0-9]{2,16}-[0-9]{3}$`)
 )
 
+func validAzureVersion(version string) bool {
+	_, err := time.Parse(time.RFC3339Nano, version)
+	return err == nil && strings.HasSuffix(version, "Z") && len(version) <= 40
+}
+
 func singleHeader(header http.Header, name string) string {
 	values := header.Values(name)
 	if len(values) != 1 {
@@ -31,9 +36,8 @@ func singleHeader(header http.Header, name string) string {
 }
 
 func fetchAzure(ctx context.Context, client *http.Client, account, token string, h handoff) ([]byte, error) {
-	_, versionErr := time.Parse(time.RFC3339Nano, h.version)
 	if !azureAccount.MatchString(account) || !h.valid(time.Now()) || strings.Contains(h.bucket, "--") ||
-		versionErr != nil || !strings.HasSuffix(h.version, "Z") || len(h.version) > 40 {
+		!validAzureVersion(h.version) {
 		return nil, errHandoff
 	}
 	address := "https://" + account + ".blob.core.windows.net/" + h.bucket + "/" + snapshotKey(h) +
@@ -47,9 +51,12 @@ func fetchAzure(ctx context.Context, client *http.Client, account, token string,
 	req.Header.Set("x-ms-date", time.Now().UTC().Format(http.TimeFormat))
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, errHandoff
+		return nil, providerError(err)
 	}
 	defer resp.Body.Close()
+	if outageStatus(resp.StatusCode) {
+		return nil, errProviderUnavailable
+	}
 	until, err := http.ParseTime(singleHeader(resp.Header, "x-ms-immutability-policy-until-date"))
 	if resp.StatusCode != http.StatusOK || singleHeader(resp.Header, "x-ms-version-id") != h.version ||
 		!strings.EqualFold(singleHeader(resp.Header, "x-ms-immutability-policy-mode"), "locked") ||
@@ -70,7 +77,10 @@ func fetchB2(ctx context.Context, client b2Getter, h handoff) ([]byte, error) {
 	}
 	key := snapshotKey(h)
 	obj, err := client.GetObject(ctx, &s3.GetObjectInput{Bucket: &h.bucket, Key: &key, VersionId: &h.version})
-	if err != nil || obj == nil || obj.Body == nil {
+	if err != nil {
+		return nil, providerError(err)
+	}
+	if obj == nil || obj.Body == nil {
 		return nil, errHandoff
 	}
 	defer obj.Body.Close()
@@ -82,7 +92,10 @@ func fetchB2(ctx context.Context, client b2Getter, h handoff) ([]byte, error) {
 		return nil, err
 	}
 	lock, err := client.GetObjectRetention(ctx, &s3.GetObjectRetentionInput{Bucket: &h.bucket, Key: &key, VersionId: &h.version})
-	if err != nil || lock == nil || lock.Retention == nil || lock.Retention.Mode != types.ObjectLockRetentionModeCompliance ||
+	if err != nil {
+		return nil, providerError(err)
+	}
+	if lock == nil || lock.Retention == nil || lock.Retention.Mode != types.ObjectLockRetentionModeCompliance ||
 		lock.Retention.RetainUntilDate == nil || lock.Retention.RetainUntilDate.Before(h.retainThrough) {
 		return nil, errHandoff
 	}
@@ -98,36 +111,46 @@ func runCloud(args []string) error {
 	defer client.CloseIdleConnections()
 	ctx, cancel := context.WithTimeout(context.Background(), client.Timeout)
 	defer cancel()
-	var raw []byte
-	switch args[0] {
-	case "azure":
-		token := os.Getenv("INTENTLOCK_AZURE_STORAGE_TOKEN")
-		if token == "" {
-			return errors.New("an Azure Storage bearer token is required")
-		}
-		raw, err = fetchAzure(ctx, client, args[1], token, h)
-	case "b2":
-		region := args[1]
-		if !b2Region.MatchString(region) {
-			return errHandoff
-		}
-		id, secret := os.Getenv("INTENTLOCK_B2_KEY_ID"), os.Getenv("INTENTLOCK_B2_APPLICATION_KEY")
-		if id == "" || secret == "" {
-			return errors.New("a Backblaze B2 application key is required")
-		}
-		b2 := s3.NewFromConfig(aws.Config{
-			Region: region, Credentials: credentials.NewStaticCredentialsProvider(id, secret, ""),
-			HTTPClient: client, RetryMaxAttempts: 1,
-			RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired,
-			ResponseChecksumValidation: aws.ResponseChecksumValidationWhenRequired,
-		}, func(o *s3.Options) {
-			o.BaseEndpoint = aws.String("https://s3." + region + ".backblazeb2.com")
-			o.UsePathStyle = true
-		})
-		raw, err = fetchB2(ctx, b2, h)
-	}
+	raw, err := fetchPinned(ctx, client, args[0], args[1], h)
 	if err != nil {
 		return err
 	}
 	return emit(raw, h)
+}
+
+func fetchPinned(ctx context.Context, client *http.Client, provider, location string, h handoff) ([]byte, error) {
+	switch provider {
+	case "s3":
+		s3, err := s3Client(location, client)
+		if err != nil {
+			return nil, err
+		}
+		return fetch(ctx, s3, h, time.Now())
+	case "azure":
+		token := os.Getenv("INTENTLOCK_AZURE_STORAGE_TOKEN")
+		if token == "" {
+			return nil, errors.New("an Azure Storage bearer token is required")
+		}
+		return fetchAzure(ctx, client, location, token, h)
+	case "b2":
+		if !b2Region.MatchString(location) {
+			return nil, errHandoff
+		}
+		id, secret := os.Getenv("INTENTLOCK_B2_KEY_ID"), os.Getenv("INTENTLOCK_B2_APPLICATION_KEY")
+		if id == "" || secret == "" {
+			return nil, errors.New("a Backblaze B2 application key is required")
+		}
+		b2 := s3.NewFromConfig(aws.Config{
+			Region: location, Credentials: credentials.NewStaticCredentialsProvider(id, secret, ""),
+			HTTPClient: client, RetryMaxAttempts: 1,
+			RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired,
+			ResponseChecksumValidation: aws.ResponseChecksumValidationWhenRequired,
+		}, func(o *s3.Options) {
+			o.BaseEndpoint = aws.String("https://s3." + location + ".backblazeb2.com")
+			o.UsePathStyle = true
+		})
+		return fetchB2(ctx, b2, h)
+	default:
+		return nil, errHandoff
+	}
 }

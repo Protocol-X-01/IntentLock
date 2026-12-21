@@ -59,7 +59,10 @@ func fetch(ctx context.Context, client getter, h handoff, now time.Time) ([]byte
 		Bucket: &h.bucket, Key: aws.String(snapshotKey(h)),
 		ExpectedBucketOwner: &h.owner, VersionId: &h.version,
 	})
-	if err != nil || out == nil || out.Body == nil {
+	if err != nil {
+		return nil, providerError(err)
+	}
+	if out == nil || out.Body == nil {
 		return nil, errHandoff
 	}
 	defer out.Body.Close()
@@ -75,14 +78,20 @@ func readArchive(body io.Reader, length int64, digest string) ([]byte, error) {
 		return nil, errHandoff
 	}
 	data, err := io.ReadAll(io.LimitReader(body, length+1))
+	if err != nil {
+		return nil, providerError(err)
+	}
 	sum := sha256.Sum256(data)
-	if err != nil || int64(len(data)) != length || hex.EncodeToString(sum[:]) != digest {
+	if int64(len(data)) != length || hex.EncodeToString(sum[:]) != digest {
 		return nil, errHandoff
 	}
 	return data, nil
 }
 
 func run(args []string) error {
+	if len(args) > 0 && args[0] == "failover" {
+		return runFailover(args[1:])
+	}
 	if len(args) == 6 && (args[0] == "azure" || args[0] == "b2") {
 		return runCloud(args)
 	}
@@ -94,25 +103,28 @@ func run(args []string) error {
 		return errHandoff
 	}
 	h.owner = args[2]
-	access := os.Getenv("INTENTLOCK_HANDOFF_ACCESS_KEY_ID")
-	secret := os.Getenv("INTENTLOCK_HANDOFF_SECRET_ACCESS_KEY")
-	token := os.Getenv("INTENTLOCK_HANDOFF_SESSION_TOKEN")
-	if access == "" || secret == "" || token == "" {
-		return errors.New("a temporary read-only handoff role session is required")
-	}
 	httpClient := handoffHTTP()
 	defer httpClient.CloseIdleConnections()
-	client := s3.NewFromConfig(aws.Config{
-		Region: args[0], Credentials: credentials.NewStaticCredentialsProvider(access, secret, token),
-		HTTPClient: httpClient, RetryMaxAttempts: 1,
-	})
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	raw, err := fetch(ctx, client, h, time.Now())
+	raw, err := fetchPinned(ctx, httpClient, "s3", args[0], h)
 	if err != nil {
 		return err
 	}
 	return emit(raw, h)
+}
+
+func s3Client(region string, client *http.Client) (*s3.Client, error) {
+	access := os.Getenv("INTENTLOCK_HANDOFF_ACCESS_KEY_ID")
+	secret := os.Getenv("INTENTLOCK_HANDOFF_SECRET_ACCESS_KEY")
+	token := os.Getenv("INTENTLOCK_HANDOFF_SESSION_TOKEN")
+	if access == "" || secret == "" || token == "" {
+		return nil, errors.New("a temporary read-only handoff role session is required")
+	}
+	return s3.NewFromConfig(aws.Config{
+		Region: region, Credentials: credentials.NewStaticCredentialsProvider(access, secret, token),
+		HTTPClient: client, RetryMaxAttempts: 1,
+	}), nil
 }
 
 func parseHandoff(bucket, version, digest, deadline string) (handoff, error) {

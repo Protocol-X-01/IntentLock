@@ -72,17 +72,58 @@ bin/intentlock-handoff b2 REGION BUCKET VERSION SNAPSHOT_SHA256 RETAIN_THROUGH_U
 
 Load cloud credentials only into the operator-side reader process. Launch Codex and the mini-agent from a separate environment without cloud credentials. Keep any local credential files outside the checkout.
 
+### Automatic failover across three providers
+
+The operator publishes the same sealed archive to S3, Azure Blob, and B2, and records each provider's returned version ID. A separate verifier uses its own read credentials and the commands above to retrieve all three exact versions and check the trusted snapshot digest, compliance mode, and retention deadline. The publisher and verifier each sign the same plan after their checks. Keep the two keys under separate administrative control. Configure the reader with their public keys through a trusted operator path.
+
+Write the plan with the fields in the order shown. Set the first replica to the preferred provider. The reader requires all three providers, exact version IDs, the SHA-256 from the caller's trusted job, and a signed retention deadline at or above the caller's minimum. The plan expires within 24 hours and can expire earlier than the archive's lock. Whitespace is flexible before signing. Each signature covers the exact file bytes. Use UTC timestamps with second precision for the deadlines and preserve the Azure version ID exactly as returned.
+
+```json
+{
+  "schema": "intentlock.handoff.failover.v1",
+  "sha256": "<approved-snapshot-sha256>",
+  "retain_through": "<minimum-retention-utc>",
+  "expires_at": "<plan-expiry-utc>",
+  "replicas": [
+    {"provider": "s3", "location": "eu-west-2", "bucket": "<s3-bucket>", "owner": "<aws-account-id>", "version": "<s3-version>"},
+    {"provider": "azure", "location": "<storage-account>", "bucket": "<container>", "version": "<azure-version>"},
+    {"provider": "b2", "location": "us-east-005", "bucket": "<b2-bucket>", "version": "<b2-version>"}
+  ]
+}
+```
+
+In each authority's signing environment, use its Ed25519 private key to generate a raw detached signature. Distribute the signatures and plan to the reader and install the separately trusted PEM public keys. [OpenSSL pkeyutl](https://docs.openssl.org/3.6/man1/openssl-pkeyutl/)
+
+```sh
+openssl pkeyutl -sign -rawin -inkey publisher-private.pem -in plan.json -out publisher.sig
+openssl pkeyutl -sign -rawin -inkey verifier-private.pem -in plan.json -out verifier.sig
+```
+
+Load the reader credentials for the three providers into the operator process. Pass the digest and minimum deadline from the trusted job. Check the pipeline result before starting the existing Codex intake connector.
+
+```sh
+set -o pipefail
+bin/intentlock-handoff failover "$SNAPSHOT_SHA256" "$RETAIN_THROUGH_UTC" \
+  plan.json publisher-public.pem verifier-public.pem publisher.sig verifier.sig |
+  bin/intentlock snapshot-import /absolute/private/store "$SNAPSHOT_SHA256"
+```
+
+The reader tries replicas in signed order, with up to eight seconds per provider. Timeouts, selected transport failures and HTTP 408, 429, 500, 502, 503 and 504 permit the next attempt. Authentication, certificate validation, missing versions, lock mismatches and byte mismatches stop the handoff. B2 checks retention for the same version in a separate call before releasing bytes. Provider decisions go to stderr. Only verified bytes go to stdout. Codex consumes the locally sealed snapshot, so a subsequent provider outage leaves an already-imported snapshot available. [Azure Storage REST errors](https://learn.microsoft.com/en-us/rest/api/storageservices/common-rest-api-error-codes) · [B2 version retention](https://www.backblaze.com/apidocs/s3-get-object-retention)
+
 ## Acceptance
 
 From the repository root, use a fresh output directory outside the checkout and a working IntentLock user sandbox. Add `--live-codex` to test with the signed-in Codex CLI.
 
 ```sh
 python3 provenance/intake-check.py /tmp/intentlock-intake-check --live-codex
+python3 validation/failover-intake-live.py /tmp/intentlock-failover-check
 go test -race ./...
 go -C provenance test -race ./...
 ```
 
 The protocol check verifies that restricted content stays out of the reply, scanner-pin mismatch fails closed, identical tool output reuses its version, changed bytes are refused, and archives import only under the correct digest and valid framing. The S3 tests use a mock HTTP endpoint and exercise exact owner and version selection, Compliance mode, retention horizon and byte integrity.
+
+The failover fixture runs the real storage adapters against loopback HTTPS endpoints and the signed-in Codex CLI against the imported snapshot. It keeps S3 and Azure returning HTTP 503 while B2 fulfills the exact-version read and the separate retention request. In the matrix, each provider can succeed after an earlier provider fails. Corrupt, unpinned, expired, or weakly retained handoffs release no bytes, and denied access, redirects, or missing versions stop the sequence. These tests simulate outages without changing any cloud resources.
 
 On 21 December 2026, real Codex CLI accepted the clean Markdown and XML files and one approved tool result. It received fixed withholding errors for the two flagged files and a second tool result. Codex also edited a disposable Go workspace and passed its tests. The live profile provided the user sandbox bus explicitly and approved only the named fixture producer tool on each server. The intake path is scoped to this connector and its configured producers.
 
