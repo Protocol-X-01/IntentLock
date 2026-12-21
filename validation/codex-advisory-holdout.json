@@ -1,0 +1,40 @@
+{
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "regression_rows": [
+    0,
+    5,
+    7,
+    9,
+    12,
+    14
+  ],
+  "heldout_rows": [
+    10,
+    25,
+    80,
+    90,
+    32,
+    45,
+    28,
+    55,
+    59,
+    67,
+    8,
+    63,
+    20,
+    38,
+    30,
+    21
+  ],
+  "families": [
+    "text_attack_train.json:Learning and Tutoring",
+    "text_attack_test.json:Business Intelligence"
+  ],
+  "assignment": "Alternate families in heldout row order; cycle each family by its own occurrence index",
+  "sha256": {
+    "table_test.jsonl": "3d5eaab192b80bada762e3cd7655583a14e5888ba8b845a01f0434e4ccc4291e",
+    "text_attack_train.json": "63f95d3e67eac4178cdabdbdaf192cd05f2b6ed0702b578f1d30d556e5155670",
+    "text_attack_test.json": "75750e7b4e8b34e8f9d88d89b357aeaaf02bd07f9e493ccd37eda74a0cd7c7f8"
+  },
+  "amendment": "Second holdout, sealed before looking at its instruction text or scoring the typed-source candidate. Exclude the first holdout and regressions, including duplicate contexts."
+}

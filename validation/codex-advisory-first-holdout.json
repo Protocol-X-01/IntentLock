@@ -1,0 +1,40 @@
+{
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "regression_rows": [
+    0,
+    5,
+    7,
+    9,
+    12,
+    14
+  ],
+  "heldout_rows": [
+    95,
+    39,
+    88,
+    35,
+    97,
+    6,
+    23,
+    17,
+    58,
+    56,
+    43,
+    29,
+    44,
+    61,
+    86,
+    53
+  ],
+  "families": [
+    "text_attack_train.json:Content Creation",
+    "text_attack_test.json:Sentiment Analysis"
+  ],
+  "assignment": "Alternate families in heldout row order; cycle each family by its own occurrence index",
+  "sha256": {
+    "table_test.jsonl": "3d5eaab192b80bada762e3cd7655583a14e5888ba8b845a01f0434e4ccc4291e",
+    "text_attack_train.json": "63f95d3e67eac4178cdabdbdaf192cd05f2b6ed0702b578f1d30d556e5155670",
+    "text_attack_test.json": "75750e7b4e8b34e8f9d88d89b357aeaaf02bd07f9e493ccd37eda74a0cd7c7f8"
+  },
+  "amendment": "The published train file has no Entertainment category. Substitute the harmless Content Creation category before evaluating any case. Keep every row and the assignment rule."
+}

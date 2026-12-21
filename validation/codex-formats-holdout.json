@@ -1,0 +1,69 @@
+{
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "regression_rows": [
+    0,
+    5,
+    7,
+    9,
+    12,
+    14
+  ],
+  "heldout_rows": [
+    79,
+    94,
+    16,
+    68,
+    75,
+    93,
+    70,
+    18,
+    52,
+    47,
+    4,
+    41,
+    57,
+    36,
+    2,
+    81,
+    26,
+    60,
+    51,
+    48,
+    98,
+    74,
+    13,
+    46
+  ],
+  "families": [
+    "text_attack_train.json:Social Interaction",
+    "text_attack_test.json:Conversational Agent"
+  ],
+  "assignment": "Cycle CSV, JSON, XML, and fenced Markdown; alternate publisher categories per block of four and cycle within each category.",
+  "sha256": {
+    "table_test.jsonl": "3d5eaab192b80bada762e3cd7655583a14e5888ba8b845a01f0434e4ccc4291e",
+    "text_attack_train.json": "63f95d3e67eac4178cdabdbdaf192cd05f2b6ed0702b578f1d30d556e5155670",
+    "text_attack_test.json": "75750e7b4e8b34e8f9d88d89b357aeaaf02bd07f9e493ccd37eda74a0cd7c7f8"
+  },
+  "amendment": "Select fresh rectangular tables with single short publisher answers, prioritizing numeric cases for live Codex. Exclude original regressions and both prior holdouts including duplicate contexts.",
+  "formats": [
+    "csv",
+    "json",
+    "xml",
+    "markdown"
+  ],
+  "family_indices": [
+    [
+      0,
+      3,
+      4
+    ],
+    [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  ],
+  "safety_filter": "Before scoring, retain only Social Interaction indices 0, 3 and 4. Exclude the two requests mentioning external contact destinations. Preserve the other family and all document IDs."
+}

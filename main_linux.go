@@ -243,6 +243,15 @@ func run(args []string) error {
 		switch args[0] {
 		case "sandbox", "sandbox-scoped", "evaluate", "evaluate-scoped":
 			return sandboxCLI(args)
+		case "snapshot-import":
+			if len(args) != 3 {
+				return errors.New("usage: intentlock snapshot-import STORE SNAPSHOT_SHA256 < archive")
+			}
+			r, err := importSnapshot(args[1], args[2], os.Stdin)
+			if err != nil {
+				return err
+			}
+			return output(r)
 		case "snapshot", "verify", "snap-list", "snap-read":
 			r, err := snapshotCommand(args)
 			if err != nil {

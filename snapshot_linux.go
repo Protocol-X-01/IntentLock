@@ -257,3 +257,48 @@ func handleSnapshot(root, store, tmp, mem int, id string, args []string) (report
 	r.Size = len(frozen)
 	return r, nil
 }
+
+// importSnapshot is used by an operator after authenticating an archived handoff.
+// The store publishes only a structurally valid archive matching the expected ID.
+func importSnapshot(dir, id string, input io.Reader) (report, error) {
+	var empty report
+	if !validID(id) {
+		return empty, errors.New("expected lowercase SHA-256 ID")
+	}
+	data, err := io.ReadAll(io.LimitReader(input, maxArchive+1))
+	if err != nil || len(data) == 0 || len(data) > maxArchive || digest(data) != id {
+		return empty, errors.New("snapshot import digest or size mismatch")
+	}
+	store, err := privateStore(dir)
+	if err != nil {
+		return empty, err
+	}
+	defer unix.Close(store)
+	tmp, err := unix.Openat(store, ".", unix.O_TMPFILE|unix.O_RDWR|unix.O_CLOEXEC, 0400)
+	if err != nil {
+		return empty, err
+	}
+	defer unix.Close(tmp)
+	mem, err := createMemory()
+	if err != nil {
+		return empty, err
+	}
+	defer unix.Close(mem)
+	runtime.LockOSThread()
+	if err = restrict(mem, tmp, store); err != nil {
+		return empty, err
+	}
+	frozen, err := seal(mem, data)
+	if err != nil {
+		return empty, err
+	}
+	defer unix.Munmap(frozen)
+	records, err := parseArchive(frozen)
+	if err != nil {
+		return empty, err
+	}
+	if err = publish(store, tmp, id, frozen); err != nil {
+		return empty, err
+	}
+	return report{Snapshot: id, Count: len(records), Size: len(frozen), Trust: "untrusted", Path: "."}, nil
+}

@@ -80,10 +80,17 @@ type evidence struct {
 	digest string
 	target fileEvidence
 }
-type bounded struct{ buf bytes.Buffer }
+type bounded struct {
+	buf   bytes.Buffer
+	limit int
+}
 
 func (b *bounded) Write(p []byte) (int, error) {
-	if len(p) > 1<<20-b.buf.Len() {
+	limit := b.limit
+	if limit == 0 {
+		limit = 1 << 20
+	}
+	if len(p) > limit-b.buf.Len() {
 		return 0, errClosed
 	}
 	return b.buf.Write(p)

@@ -36,6 +36,12 @@ func server(s *session) *mcp.Server {
 	return srv
 }
 func run(ctx context.Context, args []string) error {
+	if len(args) > 0 && args[0] == "serve-intake" {
+		return serveIntake(ctx, args[1:])
+	}
+	if len(args) > 0 && args[0] == "serve-snapshot" {
+		return serveSnapshot(ctx, args[1:])
+	}
 	if len(args) < 3 || len(args) > 4 || !validHex(runnerPin, 32) || !validHex(workerPin, 32) {
 		return errClosed
 	}

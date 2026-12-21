@@ -75,7 +75,9 @@ func evaluate() (evaluation.Report, error) {
 		f.Signals = scan([]byte(name))
 		if !f.Opaque {
 			f.Signals = merge(f.Signals, scan(contents))
-			if e = score(contents, &f.Signals); e != nil {
+			text := string(contents)
+			f.Signals.Directive = f.Signals.Directive || outputDirective(text) || tableDirective(text) || structuredDirective(name, text)
+			if e = score(semanticInput(name, contents), &f.Signals); e != nil {
 				return e
 			}
 		} else {
