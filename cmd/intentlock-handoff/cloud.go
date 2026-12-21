@@ -57,6 +57,9 @@ func fetchAzure(ctx context.Context, client *http.Client, account, token string,
 	if outageStatus(resp.StatusCode) {
 		return nil, errProviderUnavailable
 	}
+	if resp.StatusCode == http.StatusNotFound && singleHeader(resp.Header, "x-ms-error-code") == "BlobNotFound" {
+		return nil, errReplicaMissing
+	}
 	until, err := http.ParseTime(singleHeader(resp.Header, "x-ms-immutability-policy-until-date"))
 	if resp.StatusCode != http.StatusOK || singleHeader(resp.Header, "x-ms-version-id") != h.version ||
 		!strings.EqualFold(singleHeader(resp.Header, "x-ms-immutability-policy-mode"), "locked") ||
@@ -78,7 +81,7 @@ func fetchB2(ctx context.Context, client b2Getter, h handoff) ([]byte, error) {
 	key := snapshotKey(h)
 	obj, err := client.GetObject(ctx, &s3.GetObjectInput{Bucket: &h.bucket, Key: &key, VersionId: &h.version})
 	if err != nil {
-		return nil, providerError(err)
+		return nil, objectReadError(err)
 	}
 	if obj == nil || obj.Body == nil {
 		return nil, errHandoff

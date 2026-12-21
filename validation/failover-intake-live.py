@@ -40,6 +40,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--consume", metavar="SHA256", help=argparse.SUPPRESS)
+    parser.add_argument("--monitor", action="store_true", help="keep the replica monitor running during live Codex intake")
     args = parser.parse_args()
     if not __debug__:
         parser.error("acceptance requires Python assertions")
@@ -55,9 +56,15 @@ def main():
     directory.mkdir()
     _, _, _, _, digest, _, variables = fixture.prepare(directory)
     env = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"], **variables,
-           "INTENTLOCK_FAILOVER_FIXTURE_DIR": str(directory), "INTENTLOCK_FAILOVER_FIXTURE_SHA": digest}
+           "INTENTLOCK_FAILOVER_FIXTURE_SHA": digest}
+    if args.monitor:
+        env["INTENTLOCK_MONITOR_FIXTURE_DIR"] = str(directory)
+        case = "TestMonitorCodexFixture"
+    else:
+        env["INTENTLOCK_FAILOVER_FIXTURE_DIR"] = str(directory)
+        case = "TestFailoverCodexFixture"
     subprocess.run(["go", "test", "-count=1", "-timeout=4m", "-v", "./cmd/intentlock-handoff",
-                    "-run", "^TestFailoverCodexFixture$"], cwd=fixture.ROOT, env=env,
+                    "-run", f"^{case}$"], cwd=fixture.ROOT, env=env,
                    check=True, timeout=250)
 
 

@@ -223,6 +223,16 @@ func loopbackProviders(t *testing.T, plan handoffPlan, archive []byte, faults ma
 		case "missing":
 			http.NotFound(w, req)
 			return
+		case "missing-pinned":
+			if r.Provider == "azure" {
+				w.Header().Set("x-ms-error-code", "BlobNotFound")
+				w.WriteHeader(http.StatusNotFound)
+			} else {
+				w.Header().Set("Content-Type", "application/xml")
+				w.WriteHeader(http.StatusNotFound)
+				fmt.Fprint(w, "<Error><Code>NoSuchVersion</Code><Message>Version missing</Message></Error>")
+			}
+			return
 		case "redirect":
 			http.Redirect(w, req, "https://example.invalid/", http.StatusFound)
 			return
@@ -391,6 +401,12 @@ func TestFailoverCodexFixture(t *testing.T) {
 	}
 	writeFixture(t, filepath.Join(directory, "failover.log"), audit.Bytes())
 	writeFixture(t, filepath.Join(directory, "fallback.ils"), output.Bytes())
+	runLiveCodexFixture(t, directory, digest)
+	t.Logf("%s", audit.Bytes())
+}
+
+func runLiveCodexFixture(t *testing.T, directory, digest string) {
+	t.Helper()
 	script, err := filepath.Abs("../../validation/failover-intake-live.py")
 	if err != nil {
 		t.Fatal(err)
@@ -403,5 +419,5 @@ func TestFailoverCodexFixture(t *testing.T) {
 	if err != nil {
 		t.Fatalf("live Codex acceptance failed: %v\n%s", err, out)
 	}
-	t.Logf("%s%s", audit.Bytes(), out)
+	t.Logf("%s", out)
 }

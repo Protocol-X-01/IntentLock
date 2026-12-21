@@ -11,8 +11,10 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/signal"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -60,7 +62,7 @@ func fetch(ctx context.Context, client getter, h handoff, now time.Time) ([]byte
 		ExpectedBucketOwner: &h.owner, VersionId: &h.version,
 	})
 	if err != nil {
-		return nil, providerError(err)
+		return nil, objectReadError(err)
 	}
 	if out == nil || out.Body == nil {
 		return nil, errHandoff
@@ -89,6 +91,13 @@ func readArchive(body io.Reader, length int64, digest string) ([]byte, error) {
 }
 
 func run(args []string) error {
+	if len(args) > 0 && args[0] == "monitor" {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		client := handoffHTTP()
+		defer client.CloseIdleConnections()
+		return runMonitor(ctx, client, args[1:], os.Stdout)
+	}
 	if len(args) > 0 && (args[0] == "repair" || args[0] == "failback") {
 		client := handoffHTTP()
 		defer client.CloseIdleConnections()

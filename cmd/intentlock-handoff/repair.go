@@ -13,7 +13,10 @@ import (
 	"time"
 )
 
-const repairSchema = "intentlock.handoff.repair.v1"
+const (
+	repairSchema  = "intentlock.handoff.repair.v1"
+	repairTimeout = 25 * time.Second
+)
 
 var errRepair = errors.New("invalid or independently unapproved handoff repair")
 
@@ -65,37 +68,53 @@ func runRepairWith(ctx context.Context, client *http.Client, args []string, out,
 	// Bound both the read and the mutation to the already-approved plan lifetime.
 	ctx, cancel := context.WithDeadline(ctx, plan.expiresAt)
 	defer cancel()
-	read, stop := context.WithTimeout(ctx, providerTimeout)
-	data, err := fetchPinned(read, client, source.Provider, source.Location, plan.handoff(source))
-	stop()
+	data, err := readRepairSource(ctx, client, plan, source)
 	if err != nil {
-		return fmt.Errorf("repair source %s: %w", source.Provider, err)
+		return err
 	}
-	if ctx.Err() != nil {
-		return errRepair
+	proposal, err := publishRepair(ctx, client, plan, target, data)
+	if err != nil {
+		return err
 	}
-	write, stop := context.WithTimeout(ctx, 25*time.Second)
+	fmt.Fprintf(audit, "repair %s version verified and awaiting approval\n", target.Provider)
+	return json.NewEncoder(out).Encode(proposal)
+}
+
+func readRepairSource(ctx context.Context, client *http.Client, plan approvedPlan, source replica) ([]byte, error) {
+	read, stop := context.WithTimeout(ctx, providerTimeout)
+	defer stop()
+	data, err := fetchPinned(read, client, source.Provider, source.Location, plan.handoff(source))
+	if err != nil {
+		return nil, fmt.Errorf("repair source %s: %w", source.Provider, err)
+	}
+	return data, nil
+}
+
+func publishRepair(ctx context.Context, client *http.Client, plan approvedPlan, target replica, data []byte) (repairProposal, error) {
+	if ctx.Err() != nil || !plan.expiresAt.After(time.Now()) {
+		return repairProposal{}, errRepair
+	}
+	write, stop := context.WithTimeout(ctx, repairTimeout)
 	version, err := stageReplica(write, client, target, plan.handoff(target), data)
 	stop()
 	if err != nil {
-		return fmt.Errorf("repair destination %s: %w", target.Provider, err)
+		return repairProposal{}, fmt.Errorf("repair destination %s: %w", target.Provider, err)
 	}
 	next := target
 	next.Version = version
 	if !plan.validReplacement(target, next) {
-		return errRepair
+		return repairProposal{}, errRepair
 	}
-	read, stop = context.WithTimeout(ctx, providerTimeout)
+	read, stop := context.WithTimeout(ctx, providerTimeout)
 	pinned, err := fetchPinned(read, client, next.Provider, next.Location, plan.handoff(next))
 	stop()
 	if err != nil {
-		return fmt.Errorf("repair readback %s: %w", next.Provider, err)
+		return repairProposal{}, fmt.Errorf("repair readback %s: %w", next.Provider, err)
 	}
 	if ctx.Err() != nil || !bytes.Equal(data, pinned) {
-		return errRepair
+		return repairProposal{}, errRepair
 	}
-	fmt.Fprintf(audit, "repair %s version verified and awaiting approval\n", next.Provider)
-	return json.NewEncoder(out).Encode(repairProposal{repairSchema, plan.planSHA, next})
+	return repairProposal{repairSchema, plan.planSHA, next}, nil
 }
 
 func readProposal(path, publisherSig, verifierSig string, plan approvedPlan) (replica, error) {

@@ -18,6 +18,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/aws/smithy-go"
 )
 
 const (
@@ -30,6 +32,7 @@ var (
 	errPlan                = errors.New("invalid, expired or independently unapproved handoff plan")
 	errProviderUnavailable = errors.New("handoff provider unavailable")
 	errNoReplica           = errors.New("all approved handoff providers unavailable")
+	errReplicaMissing      = fmt.Errorf("%w: pinned replica missing", errHandoff)
 )
 
 type replica struct {
@@ -193,6 +196,20 @@ func providerError(err error) error {
 	return errHandoff
 }
 
+// Only a version-specific object read may classify a provider response as a
+// confirmed absence. A missing bucket, bare 404, or retention error is ambiguous.
+func objectReadError(err error) error {
+	var status interface{ HTTPStatusCode() int }
+	var api smithy.APIError
+	if errors.As(err, &status) && status.HTTPStatusCode() == http.StatusNotFound && errors.As(err, &api) {
+		switch api.ErrorCode() {
+		case "NoSuchKey", "NoSuchVersion":
+			return errReplicaMissing
+		}
+	}
+	return providerError(err)
+}
+
 func selectReplica(ctx context.Context, client *http.Client, plan approvedPlan, timeout time.Duration, audit io.Writer) ([]byte, error) {
 	ctx, stop := context.WithDeadline(ctx, plan.expiresAt)
 	defer stop()
@@ -210,6 +227,8 @@ func selectReplica(ctx context.Context, client *http.Client, plan approvedPlan, 
 		switch {
 		case errors.Is(err, errProviderUnavailable) || (err == nil && errors.Is(attemptErr, context.DeadlineExceeded)):
 			fmt.Fprintf(audit, "handoff %s unavailable\n", r.Provider)
+		case errors.Is(err, errReplicaMissing):
+			fmt.Fprintf(audit, "handoff %s missing\n", r.Provider)
 		case err != nil:
 			return nil, fmt.Errorf("handoff %s: %w", r.Provider, err)
 		default:

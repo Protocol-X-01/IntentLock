@@ -108,7 +108,7 @@ bin/intentlock-handoff failover "$SNAPSHOT_SHA256" "$RETAIN_THROUGH_UTC" \
   bin/intentlock snapshot-import /absolute/private/store "$SNAPSHOT_SHA256"
 ```
 
-The reader tries replicas in signed order, with up to eight seconds per provider. Timeouts, selected transport failures and HTTP 408, 429, 500, 502, 503 and 504 permit the next attempt. Authentication, certificate validation, missing versions, lock mismatches and byte mismatches stop the handoff. B2 checks retention for the same version in a separate call before releasing bytes. Provider decisions go to stderr. Only verified bytes go to stdout. Codex consumes the locally sealed snapshot, so a subsequent provider outage leaves an already-imported snapshot available. [Azure Storage REST errors](https://learn.microsoft.com/en-us/rest/api/storageservices/common-rest-api-error-codes) · [B2 version retention](https://www.backblaze.com/apidocs/s3-get-object-retention)
+The reader tries replicas in signed order, with up to eight seconds per provider. Timeouts, selected transport failures, HTTP 408, 429, 500, 502, 503 and 504, and an explicit missing-object response for the pinned read permit the next attempt. Authentication, certificate validation, ambiguous 404 responses, lock mismatches, and byte mismatches stop the handoff. B2 checks retention for the same version in a separate call before releasing bytes. Provider decisions go to stderr. Only verified bytes go to stdout. Codex consumes the locally sealed snapshot, so a subsequent provider outage leaves an already-imported snapshot available. [Azure Storage REST errors](https://learn.microsoft.com/en-us/rest/api/storageservices/common-rest-api-error-codes) · [B2 version retention](https://www.backblaze.com/apidocs/s3-get-object-retention)
 
 ### Replica repair and approved failback
 
@@ -134,6 +134,23 @@ bin/intentlock-handoff failback "$SNAPSHOT_SHA256" "$RETAIN_THROUGH_UTC" \
 
 Failback accepts one replacement version at the same approved provider and destination. It checks the base plan's expiry and preserves its minimum retention. The repaired copy is tried first. The other approved versions remain available in their original order if that provider is still unavailable. A missing approval or integrity failure releases no bytes. A running Codex session keeps using its imported local snapshot. Subsequent launches can use the approved proposal while the base plan is valid or issue a fresh, independently approved plan. A repair that times out after upload may leave a retained candidate. Rerunning repair can create another retained version, and each prospective failback still requires its exact returned version and separate approval.
 
+### Continuous health monitoring and automated repair
+
+Run the monitor with the trusted base plan SHA, read credentials for each provider, and scoped repair credentials for the destinations it may repair. Use one monitor per signed plan and reuse its private operator-owned state directory across restarts. The command holds an exclusive lock on that directory. Run it on a local filesystem that supports directory locking and durable file updates.
+
+```sh
+install -d -m 0700 /absolute/private/monitor-state
+bin/intentlock-handoff monitor "$SNAPSHOT_SHA256" "$RETAIN_THROUGH_UTC" \
+  plan.json publisher-public.pem verifier-public.pem publisher.sig verifier.sig \
+  "$BASE_PLAN_SHA256" /absolute/private/monitor-state 1m
+```
+
+The monitor emits JSON Lines to stdout and checks the exact approved version, digest, and retention on all three providers. Each poll reads the full archive. The interval defaults to one minute and accepts values from 15 seconds to one hour, measured from the completion of the previous round. The monitor stops when its signed plan expires. Start it with a freshly approved plan and its trusted SHA when the job's plan changes.
+
+Two consecutive explicit missing-object responses permit repair. A verified source from the same plan is required and is checked again before writing. Connection failures, ambiguous 404s, denied access, digest mismatches, and unverifiable retention appear as health events and do not trigger a write. An explicit missing response concerns the pinned object read, so a B2 retention lookup failure is treated as unverified. [S3 object errors](https://docs.aws.amazon.com/AmazonS3/latest/API/API_Error.html) · [Azure Blob errors](https://learn.microsoft.com/en-us/rest/api/storageservices/blob-service-error-codes)
+
+The monitor durably records one attempt per signed plan and destination before upload. It publishes an unsigned `<base-plan-sha>-<provider>.repair.json` only after exact-version readback. An existing proposal is reported as `awaiting_approval`. An attempt without a proposal is reported as `reconciliation_required` and suppresses automatic retries across restarts. The operator can inspect that destination for a retained candidate or use the explicit repair workflow after reconciliation. Give the proposal to the independent publisher and verifier before using `failback`. The monitor holds only read and repair credentials and never needs signing keys. While approval is pending, Codex can use another approved pinned replica or an already imported sealed snapshot.
+
 ## Acceptance
 
 From the repository root, use a fresh output directory outside the checkout and a working IntentLock user sandbox. Add `--live-codex` to test with the signed-in Codex CLI.
@@ -141,13 +158,16 @@ From the repository root, use a fresh output directory outside the checkout and 
 ```sh
 python3 provenance/intake-check.py /tmp/intentlock-intake-check --live-codex
 python3 validation/failover-intake-live.py /tmp/intentlock-failover-check
+python3 validation/failover-intake-live.py /tmp/intentlock-monitor-check --monitor
 go test -race ./...
 go -C provenance test -race ./...
 ```
 
 The protocol check verifies that restricted content stays out of the reply, scanner-pin mismatch fails closed, identical tool output reuses its version, changed bytes are refused, and archives import only under the correct digest and valid framing. The S3 tests use a mock HTTP endpoint and exercise exact owner and version selection, Compliance mode, retention horizon and byte integrity.
 
-The failover fixture runs the real storage adapters against loopback HTTPS endpoints and the signed-in Codex CLI against the imported snapshot. It keeps S3 and Azure returning HTTP 503 while B2 fulfills the exact-version read and the separate retention request. In the matrix, each provider can succeed after an earlier provider fails. Corrupt, unpinned, expired, or weakly retained handoffs release no bytes, and denied access, redirects, or missing versions stop the sequence. These tests simulate outages without changing any cloud resources.
+The failover fixture runs the real storage adapters against loopback HTTPS endpoints and the signed-in Codex CLI against the imported snapshot. It keeps S3 and Azure returning HTTP 503 while B2 fulfills the exact-version read and the separate retention request. In the matrix, each provider can succeed after an earlier provider fails. Corrupt, unpinned, expired, or weakly retained handoffs release no bytes, and denied access, redirects, or generic 404 responses stop the sequence. These tests simulate outages without changing any cloud resources.
+
+On 21 December 2026 the monitor fixture kept running during a real Codex session with the S3 pin missing. It recorded one repair attempt, staged one unsigned S3 proposal, and refused failback without verifier approval. Codex used the verified Azure pin and passed the screened file reads, producer checks, and Go edit and test. The provider matrix also verifies automatic repair for each provider, durable suppression of duplicate writes after restart, and continued withholding for ambiguous or unsafe repair conditions. The provider faults and writes in this monitor run used controlled fixtures.
 
 On 21 December 2026, real Codex CLI accepted the clean Markdown and XML files and one approved tool result. It received fixed withholding errors for the two flagged files and a second tool result. Codex also edited a disposable Go workspace and passed its tests. The live profile provided the user sandbox bus explicitly and approved only the named fixture producer tool on each server. The intake path is scoped to this connector and its configured producers.
 
