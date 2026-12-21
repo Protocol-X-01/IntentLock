@@ -40,59 +40,68 @@ type handoff struct {
 	retainThrough              time.Time
 }
 
+func snapshotKey(h handoff) string {
+	return "intentlock/snapshots/" + h.id + ".ils"
+}
+
 func (h handoff) valid(now time.Time) bool {
-	return bucketName.MatchString(h.bucket) && ownerID.MatchString(h.owner) && digestID.MatchString(h.id) &&
+	return bucketName.MatchString(h.bucket) && digestID.MatchString(h.id) &&
 		len(h.version) > 0 && len(h.version) <= 1024 && h.version != "null" &&
 		strings.IndexFunc(h.version, func(r rune) bool { return r < 33 || r > 126 }) == -1 &&
 		h.retainThrough.After(now)
 }
 
 func fetch(ctx context.Context, client getter, h handoff, now time.Time) ([]byte, error) {
-	if !h.valid(now) {
+	if !h.valid(now) || !ownerID.MatchString(h.owner) {
 		return nil, errHandoff
 	}
 	out, err := client.GetObject(ctx, &s3.GetObjectInput{
-		Bucket: &h.bucket, Key: aws.String("intentlock/snapshots/" + h.id + ".ils"),
+		Bucket: &h.bucket, Key: aws.String(snapshotKey(h)),
 		ExpectedBucketOwner: &h.owner, VersionId: &h.version,
 	})
 	if err != nil || out == nil || out.Body == nil {
 		return nil, errHandoff
 	}
 	defer out.Body.Close()
-	length := aws.ToInt64(out.ContentLength)
 	if aws.ToString(out.VersionId) != h.version || out.ObjectLockMode != types.ObjectLockModeCompliance ||
-		out.ObjectLockRetainUntilDate == nil || out.ObjectLockRetainUntilDate.Before(h.retainThrough) ||
-		length <= 0 || length > archiveLimit {
+		out.ObjectLockRetainUntilDate == nil || out.ObjectLockRetainUntilDate.Before(h.retainThrough) {
 		return nil, errHandoff
 	}
-	data, err := io.ReadAll(io.LimitReader(out.Body, length+1))
+	return readArchive(out.Body, aws.ToInt64(out.ContentLength), h.id)
+}
+
+func readArchive(body io.Reader, length int64, digest string) ([]byte, error) {
+	if length <= 0 || length > archiveLimit {
+		return nil, errHandoff
+	}
+	data, err := io.ReadAll(io.LimitReader(body, length+1))
 	sum := sha256.Sum256(data)
-	if err != nil || int64(len(data)) != length || hex.EncodeToString(sum[:]) != h.id {
+	if err != nil || int64(len(data)) != length || hex.EncodeToString(sum[:]) != digest {
 		return nil, errHandoff
 	}
 	return data, nil
 }
 
 func run(args []string) error {
-	if len(args) != 6 || !regionName.MatchString(args[0]) {
-		return errors.New("usage: intentlock-handoff REGION BUCKET EXPECTED_OWNER VERSION SNAPSHOT_SHA256 RETAIN_THROUGH_UTC")
+	if len(args) == 6 && (args[0] == "azure" || args[0] == "b2") {
+		return runCloud(args)
 	}
-	until, err := time.Parse(time.RFC3339, args[5])
-	if err != nil || until.UTC().Format(time.RFC3339) != args[5] {
+	if len(args) != 6 || !regionName.MatchString(args[0]) {
+		return errors.New("usage: intentlock-handoff REGION BUCKET EXPECTED_OWNER VERSION SHA256 RETAIN_THROUGH_UTC\n       intentlock-handoff azure ACCOUNT CONTAINER VERSION SHA256 RETAIN_THROUGH_UTC\n       intentlock-handoff b2 REGION BUCKET VERSION SHA256 RETAIN_THROUGH_UTC")
+	}
+	h, err := parseHandoff(args[1], args[3], args[4], args[5])
+	if err != nil {
 		return errHandoff
 	}
-	h := handoff{bucket: args[1], owner: args[2], version: args[3], id: args[4], retainThrough: until}
+	h.owner = args[2]
 	access := os.Getenv("INTENTLOCK_HANDOFF_ACCESS_KEY_ID")
 	secret := os.Getenv("INTENTLOCK_HANDOFF_SECRET_ACCESS_KEY")
 	token := os.Getenv("INTENTLOCK_HANDOFF_SESSION_TOKEN")
 	if access == "" || secret == "" || token == "" {
 		return errors.New("a temporary read-only handoff role session is required")
 	}
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.Proxy = nil
-	defer transport.CloseIdleConnections()
-	httpClient := &http.Client{Transport: transport, Timeout: 25 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	httpClient := handoffHTTP()
+	defer httpClient.CloseIdleConnections()
 	client := s3.NewFromConfig(aws.Config{
 		Region: args[0], Credentials: credentials.NewStaticCredentialsProvider(access, secret, token),
 		HTTPClient: httpClient, RetryMaxAttempts: 1,
@@ -103,10 +112,31 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	if !until.After(time.Now()) {
+	return emit(raw, h)
+}
+
+func parseHandoff(bucket, version, digest, deadline string) (handoff, error) {
+	until, err := time.Parse(time.RFC3339, deadline)
+	h := handoff{bucket: bucket, version: version, id: digest, retainThrough: until}
+	if err != nil || until.UTC().Format(time.RFC3339) != deadline || !h.valid(time.Now()) {
+		return handoff{}, errHandoff
+	}
+	return h, nil
+}
+
+func handoffHTTP() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil
+	transport.DisableCompression = true
+	return &http.Client{Transport: transport, Timeout: 25 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+func emit(raw []byte, h handoff) error {
+	if !h.retainThrough.After(time.Now()) {
 		return errHandoff
 	}
-	_, err = os.Stdout.Write(raw)
+	_, err := os.Stdout.Write(raw)
 	return err
 }
 

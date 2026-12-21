@@ -53,7 +53,24 @@ bin/intentlock-handoff REGION BUCKET EXPECTED_OWNER VERSION SNAPSHOT_SHA256 RETA
   bin/intentlock snapshot-import /absolute/private/store SNAPSHOT_SHA256
 ```
 
-Supply the temporary role session through `INTENTLOCK_HANDOFF_ACCESS_KEY_ID`, `INTENTLOCK_HANDOFF_SECRET_ACCESS_KEY` and `INTENTLOCK_HANDOFF_SESSION_TOKEN`. Use an ISO UTC timestamp such as `2030-01-01T00:00:00Z` for the minimum retention deadline. Check the import result before launching intake with that snapshot ID. S3 is a durable source for the verified snapshot. The mini-agent receives the locally sealed selection and keeps the disposable sandbox.
+Supply the temporary role session through `INTENTLOCK_HANDOFF_ACCESS_KEY_ID`, `INTENTLOCK_HANDOFF_SECRET_ACCESS_KEY` and `INTENTLOCK_HANDOFF_SESSION_TOKEN`. Use an ISO UTC timestamp such as `2030-01-01T00:00:00Z` for the minimum retention deadline. Check the import result before launching intake with that snapshot ID. The mini-agent receives the locally sealed selection and keeps the disposable sandbox.
+
+### Azure Blob and Backblaze B2
+
+Use the cloud coordinates, exact version ID, archive digest, and minimum retention deadline recorded by the approved publisher. The operator runs one of these commands before starting intake.
+
+```sh
+bin/intentlock-handoff azure ACCOUNT CONTAINER VERSION SNAPSHOT_SHA256 RETAIN_THROUGH_UTC |
+  bin/intentlock snapshot-import /absolute/private/store SNAPSHOT_SHA256
+
+bin/intentlock-handoff b2 REGION BUCKET VERSION SNAPSHOT_SHA256 RETAIN_THROUGH_UTC |
+  bin/intentlock snapshot-import /absolute/private/store SNAPSHOT_SHA256
+```
+
+- **Azure Blob** needs versioning and version-level immutability. Set `INTENTLOCK_AZURE_STORAGE_TOKEN` to a short-lived Storage audience bearer token with read access to the selected container. The reader checks the exact version and its Locked policy on the same response. [Azure version-level WORM](https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-version-level-worm-policies)
+- **Backblaze B2** needs a private Object Lock bucket and Compliance retention for the approved file version. Set `INTENTLOCK_B2_KEY_ID` and `INTENTLOCK_B2_APPLICATION_KEY` to credentials restricted to the selected bucket and snapshot prefix with file and retention read access. The reader requests the exact file version both when fetching bytes and when fetching retention. [Backblaze Object Lock](https://www.backblaze.com/docs/cloud-storage-object-lock) · [Version retention API](https://www.backblaze.com/apidocs/s3-get-object-retention)
+
+Load cloud credentials only into the operator-side reader process. Launch Codex and the mini-agent from a separate environment without cloud credentials. Keep any local credential files outside the checkout.
 
 ## Acceptance
 
@@ -84,3 +101,26 @@ python3 validation/s3-intake-live.py /tmp/intentlock-s3-live --live-codex
 ```
 
 Using AWS London list rates, a planning envelope of 100 requests in each request tier, 1 MiB of Standard storage for a month and 1 MiB of chargeable internet transfer was under $0.001. The test fixture was 305 bytes per version. This is an estimate. [S3 pricing](https://aws.amazon.com/s3/pricing/) · [London AWS price list](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/eu-west-2/index.json)
+
+### Azure Blob and Backblaze B2 acceptance runner
+
+The runner writes three versions of a synthetic snapshot to a disposable private container or bucket. It expects the live service to deny early deletion, imports only the verified older version, and tests the imported archive with signed-in Codex. The Codex fixture needs a working user sandbox. The runner waits for the five-minute retention window to expire before deleting the versions and the container or bucket. If interrupted, the local `cleanup-scope.json` records the exact resources and retention deadline.
+
+For Azure, create a dedicated Hot LRS StorageV2 account with version-level immutability and blob versioning enabled. Disable public blob access, Shared Key authorization, and soft deletion for the disposable account. The signed-in operator needs permission to write a block blob, apply per-version retention with Set Blob Immutability Policy, and delete expired versions. Blob Data Owner scoped to the disposable account provides these permissions. Supply a local JSON scope with `account` set to `ilhandoff` plus 14 lowercase hexadecimal characters, `group` set to `intentlock-handoff-` plus the same suffix, and `region` set to the Azure region. Delete the dedicated resource group after the container is gone.
+
+For B2, provide a short-lived standard application key through the operator's environment. The runner derives the region from the authorized B2 endpoint. If `INTENTLOCK_B2_REGION` is present, the runner requires it to match. It checks bucket and file capabilities before provisioning. Fixture creation and upload use the B2 Native API. Exact-version reads, retention verification, and deletion checks use the S3-compatible API. The deployed reader only needs the scoped read permissions above. [B2 application key capabilities](https://www.backblaze.com/docs/cloud-storage-application-key-capabilities)
+
+```sh
+python3 validation/cloud-intake-live.py azure /tmp/intentlock-azure-live --azure-scope /absolute/private/scope.json
+python3 validation/cloud-intake-live.py b2 /tmp/intentlock-b2-live
+```
+
+### Live Azure Blob and Backblaze B2 results
+
+On 21 December 2026, Azure Hot LRS in UK South (`uksouth`) and Backblaze B2 in `us-east-005` each held three versions of a 305-byte synthetic archive. Each provider denied deletion of the approved version during its five-minute lock. In each run the reader imported the older, explicitly pinned archive despite a newer version with different bytes at the same key. It returned no bytes for the changed archive, the Azure Unlocked or B2 Governance version, an unattainable retention deadline, or a null version.
+
+Real Codex accepted two screened file reads and one screened tool result per provider. It received withholding errors for two flagged files and one flagged tool result per provider. Both runs completed a Go edit and passed `go test ./...` in the disposable workspace. Only the operator processes accessed the cloud credentials.
+
+After retention expired, both providers allowed deletion of the fixture versions. The runner verified the empty listings and then verified the Azure container and B2 bucket were absent. Azure also confirmed removal of the dedicated resource group.
+
+Before creating resources, the buffered estimates were under $0.002 for Azure and under $0.001 for B2. The estimate allows 1 MiB stored for an entire month and 1 MiB of chargeable outbound transfer per provider, plus 100 requests in each applicable tier. It uses public list rates. [Azure Retail Prices API](https://learn.microsoft.com/en-us/azure/cost-management-billing/retail-prices/azure-retail-prices) · [Azure outbound pricing](https://azure.microsoft.com/en-us/pricing/details/bandwidth/) · [Backblaze pricing](https://www.backblaze.com/cloud-storage/pricing) · [Backblaze transaction pricing](https://www.backblaze.com/cloud-storage/transaction-pricing)

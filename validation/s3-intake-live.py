@@ -128,18 +128,7 @@ def exercise_cloud(directory, bucket, owner, archive, digest, bins, retained):
     return store
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--live-codex", action="store_true")
-    args = parser.parse_args()
-    if not __debug__:
-        parser.error("acceptance requires Python assertions to be enabled")
-    os.umask(0o077)
-    directory = args.output.resolve()
-    if directory.is_relative_to(ROOT):
-        parser.error("choose a new disposable directory outside the checkout")
-    directory.mkdir(mode=0o700)
+def prepare(directory):
     runner, reader, worker, gateway = (directory / name for name in (
         "intentlock", "intentlock-handoff", "intentlock-eval", "intentlock-mcp"))
     env = dict(os.environ, CGO_ENABLED="0")
@@ -164,6 +153,22 @@ def main():
         program = directory / f"{name}.go"
         program.write_text("package main\nimport \"fmt\"\nfunc main() { fmt.Print(" + json.dumps(fixture) + ") }\n")
         intake.check.run(["go", "build", "-buildvcs=false", "-o", directory / name, program], env=env)
+    return runner, reader, worker, gateway, digest, archive, variables
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--live-codex", action="store_true")
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error("acceptance requires Python assertions to be enabled")
+    os.umask(0o077)
+    directory = args.output.resolve()
+    if directory.is_relative_to(ROOT):
+        parser.error("choose a new disposable directory outside the checkout")
+    directory.mkdir(mode=0o700)
+    runner, reader, worker, gateway, digest, archive, variables = prepare(directory)
 
     account = json.loads(call_aws("sts", "get-caller-identity").stdout)["Account"]
     bucket = "intentlock-accept-" + secrets.token_hex(9)
