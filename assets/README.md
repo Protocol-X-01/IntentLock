@@ -8,4 +8,4 @@ Edition 1 · 21 December 2026. Generated with OpenAI ImageGen and visually revie
 | [intentlock-architecture.png](intentlock-architecture.png) | Large primary model and a smaller evaluator contained in an offline sandbox. The snapshot flow, advisory report, egress broker and vault are based on the [architecture](../ARCHITECTURE.md). The IntentLock cover supplied the visual reference. | `e885c9926904bad82465210069fd375ea8aea422b46ffc21e1797d7125665677` |
 | [copyright.png](copyright.png) | Protocol-X copyright notice with the IntentLock chip motif. The CITADEL copyright banner informed the two-line layout. Link the graphic to [LICENSE](../LICENSE). | `abdbd005225e86dbcc52009fefb1a061015ac15106f39dcb0c018e3ee544f3eb` |
 
-The architecture image is an illustration. See [VERIFICATION.md](../VERIFICATION.md) for observed test results and acceptance limits.
+The architecture image is an illustration. The Oath README leads with this file. The sealed-box photograph remains at [oath-hero.jpg](oath-hero.jpg) and is no longer the opening image. See [VERIFICATION.md](../VERIFICATION.md) for observed test results and acceptance limits.

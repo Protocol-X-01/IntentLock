@@ -1,6 +1,8 @@
 # Oath
 
-![Oath](assets/oath-hero.jpg)
+![A primary agent stays outside a disposable sandbox. Inside, a smaller offline evaluator reads a verified snapshot and returns an advisory report. Egress and the instruction vault have their own control paths.](assets/intentlock-architecture.png)
+
+Oath is the sandbox in that picture: the small evaluator with no network. It is not a delay on the agent outside. The moat in front of the sandbox is [Lantern](https://github.com/Protocol-X-01/MIRAGE).
 
 **Oath** is the public name of this launcher. It was published as IntentLock. The module path, commands, and environment variables still use `intentlock`. The default evaluator remains v2. A matching receipt annotates `prior_review` and leaves the finding in `manual_review`. Human review stays mandatory. Nothing in the receipt authorizes execution.
 
@@ -8,9 +10,7 @@ A read-only workspace launcher for Linux x86-64. Inspect a directory before trus
 
 ## Architecture
 
-![A primary AI model outside a disposable sandbox. Inside, a smaller offline evaluator reads a verified snapshot and returns an advisory report. Egress and the instruction vault have their own control paths.](assets/intentlock-architecture.png)
-
-The diagram illustrates an agent integration. IntentLock's offline evaluator reviews pinned snapshots in a disposable sandbox and returns advice. A trusted integration must enforce tool authorization independently. See the [workspace and witness topologies](ARCHITECTURE.md) and [tested protection boundaries](VERIFICATION.md#protection-regression--21-december-2026).
+The diagram above is the integration. The primary agent stays outside. A smaller evaluator runs inside a disposable sandbox with no network, reviews a pinned snapshot, and returns advice. It does not receive credentials. A trusted integration must enforce tool authorization independently. See the [workspace and witness topologies](ARCHITECTURE.md) and [tested protection boundaries](VERIFICATION.md#protection-regression--21-december-2026).
 
 ## Confidential witness execution · IL-G18
 
