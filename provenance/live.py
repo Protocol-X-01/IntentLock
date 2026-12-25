@@ -81,7 +81,7 @@ def all_tests():
         check(a['queue']=='manual_review' and a['neural'])
         check(f.sign('reviewer',h)==subprocess.check_output(f.cmd('reviewer',h)))
         b=call('review')
-        check(b['queue']=='previously_reviewed' and b['risk']=='review' and b['neural'])
+        check(b['queue']=='manual_review' and b['prior_review'] and b['risk']=='review' and b['neural'] and not b['execution_authorized'])
         f.sign('reviewer',sha(b'wrong evidence'))
         check(call('review')['queue']=='manual_review')
         f.sign('reviewer',h)

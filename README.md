@@ -1,6 +1,8 @@
-# IntentLock
+# Oath
 
-![IntentLock wordmark alongside a teal circuit design on a navy background](assets/intentlock-hero.png)
+![Oath](assets/oath-hero.jpg)
+
+**Oath** is the public name of this launcher. It was published as IntentLock. The module path, commands, and environment variables still use `intentlock`. The default evaluator remains v2. A matching receipt annotates `prior_review` and leaves the finding in `manual_review`. Human review stays mandatory. Nothing in the receipt authorizes execution.
 
 A read-only workspace launcher for Linux x86-64. Inspect a directory before trusting it in an editor or agent. The launcher never invokes project commands, imports workspace settings, starts a model or opens an editor. Every result is untrusted data.
 
@@ -174,6 +176,6 @@ The trace check requires strace on PATH or an absolute path supplied through STR
 
 [![Copyright 2026 Protocol-X. Free to use. See LICENSE.](assets/copyright.png)](LICENSE)
 
-Copyright 2026 Protocol-X.
+Copyright 2026 Protocol-X. Oath was previously published as IntentLock. The owner is unchanged.
 
-You may use IntentLock free of charge. Copying the code, modifying the project, redistributing it, sublicensing it, or selling copies requires prior written permission from Protocol-X. See the [license terms](LICENSE) and [third-party notices](NOTICE).
+You may use Oath, previously published as IntentLock, free of charge. Copying the code, modifying the project, redistributing it, sublicensing it, or selling copies requires prior written permission from Protocol-X. See the [license terms](LICENSE) and [third-party notices](NOTICE).

@@ -1,5 +1,7 @@
-IntentLock
+Oath
 Copyright 2026 Protocol-X
+
+Previously published as IntentLock.
 
 Go runtime, standard library, golang.org/x/sys v0.44.0 and golang.org/x/text v0.37.0
 Copyright 2009 The Go Authors.

@@ -41,6 +41,7 @@ type Trace struct {
 	Trial         string  `json:"trial"`
 	Risk          string  `json:"risk"`
 	Queue         string  `json:"queue"`
+	PriorReview   bool    `json:"prior_review"`
 	Execution     bool    `json:"execution_authorized"`
 	Stages        []Stage `json:"stages"`
 }
@@ -117,7 +118,9 @@ func (s scope) combine(all, solo evidence, t *Trace) error {
 		return nil
 	}
 	if s.policy.Reuse && t.Reviewer && t.Trial == "description_consistent" && t.Signals == 1 && all.target.Neural && solo.target.Neural && all.Risk == "review" && solo.Risk == "review" {
-		t.Queue = "previously_reviewed"
+		// A matching receipt is an annotation. It does not remove the finding
+		// from the human queue, and it never authorizes execution.
+		t.PriorReview = true
 	}
 	return nil
 }

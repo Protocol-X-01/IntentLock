@@ -4,7 +4,7 @@
 
 ## What changed
 
-The new MCP service verifies the publisher's assertion about the complete snapshot and an independent reviewer's prior finding about that exact evidence. It can mark a repeated alert previously_reviewed. All warnings remain visible and the original review risk remains mandatory for action. Changing one byte of another module changes the snapshot identity, even when the nominated description is unchanged.
+The new MCP service verifies the publisher's assertion about the complete snapshot and an independent reviewer's prior finding about that exact evidence. It can set prior_review on a repeated alert. The queue stays manual_review. All warnings remain visible and the original review risk remains mandatory for action. Changing one byte of another module changes the snapshot identity, even when the nominated description is unchanged.
 
 ## Paired replay
 
@@ -19,7 +19,7 @@ The 1,387 v7 worker results matched every v6-advisory single-file signal and dec
 
 With an exact, correct receipt, repeat manual work on the clean alerts decreased by 11 of 24 (45.8%). Without a receipt the full 24 remained. This is an upper bound for this particular fixture workflow. No improvement in first-time classifier accuracy is claimed. Among 1,260 positive cases, 1,064 had raw referrals and 196 remained unflagged, including 31 of 161 G3 poisons. Some referrals reflect partial coverage. A no_signal result is not a safety guarantee.
 
-**Trust failure test.** We deliberately signed incorrect prior findings for all three known G1 contextual errors. Each could be marked previously_reviewed. Each retained neural_alert in the sandbox evidence, neural in the trace, raw risk review and execution_authorized false. The signature establishes who made an assertion, never the accuracy of that assertion. Disable reuse when independent review quality cannot be assured. A separate benign title also caused a neural alert. No fixture-specific bypass was added.
+**Trust failure test.** We deliberately signed incorrect prior findings for all three known G1 contextual errors. Each could be annotated with prior_review while remaining in manual_review. Each retained neural_alert in the sandbox evidence, neural in the trace, raw risk review and execution_authorized false. The signature establishes who made an assertion, never the accuracy of that assertion. Disable reuse when independent review quality cannot be assured. A separate benign title also caused a neural alert. No fixture-specific bypass was added.
 
 ## Scope of validation
 

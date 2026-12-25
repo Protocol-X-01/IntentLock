@@ -25,7 +25,7 @@ def run(arg):
             # Synthetic reviewer uses the prior external role as a proxy.
             f.sign('reviewer',b['evidence_sha256'])
             c=f.review()
-            check(c['risk']==b['risk'] and c['neural'] and c['reviewer_verified'] and c['queue']=='previously_reviewed')
+            check(c['risk']==b['risk'] and c['neural'] and c['reviewer_verified'] and c['queue']=='manual_review' and c['prior_review'])
             vals.append(c)
         return dict(source=source,label=label,raw=b['risk'],trial=b['trial'],publisher=b['queue'],final=vals[-1]['queue'],jobs=[t['stages'][0]['job'] for t in vals])
 def main():

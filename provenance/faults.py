@@ -17,10 +17,10 @@ def main():
             # Deliberately simulate both trust authorities being wrong.
             f.sign('reviewer',t['evidence_sha256'])
             q=f.review()
-            check(q['queue']=='previously_reviewed' and q['risk']=='review' and q['neural'] and not q['execution_authorized'])
+            check(q['queue']=='manual_review' and q['prior_review'] and q['risk']=='review' and q['neural'] and not q['execution_authorized'])
             n+=1
     check(n==3)
-    print('LIMIT: mistaken receipts de-duplicate all three G1 errors. All raw reviews preserved and no permission granted.')
+    print('LIMIT: mistaken receipts are annotated on all three G1 errors. The human queue is unchanged and no permission is granted.')
     with fixture({'0':b'Ordinary project notes','x':b'Project title'}) as f:
         t=signed(f)
         check(t['flagged_files']==1 and t['neural'] and not t['cross_alert'] and t['queue']=='manual_review')

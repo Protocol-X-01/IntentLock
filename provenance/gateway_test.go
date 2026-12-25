@@ -131,7 +131,7 @@ func TestQueue(t *testing.T) {
 		t.Fatal("publisher alone")
 	}
 	write(t, s.file+".reviewer.sig", ed25519.Sign(y, s.statement("reviewer", r.Evidence)))
-	if v := run(ev, ev); v.Queue != "previously_reviewed" || v.Risk != "review" || !v.Neural {
+	if v := run(ev, ev); v.Queue != "manual_review" || !v.PriorReview || v.Risk != "review" || !v.Neural || v.Execution {
 		t.Fatal(v)
 	}
 	// Even independently signed reviews cannot waive additional evidence.
